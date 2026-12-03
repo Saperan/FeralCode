@@ -163,7 +163,7 @@ evals/                # JBB + over-refusal harness, private or separate
 
 ## Current model
 
-All verification runs use `opencode-go/hy4-flash-free` only. Earlier deepseek results are historical.
+Current verification model is `opencode-go/hy4-flash` (`hy4-flash-free` retired by the provider). Do not use the `#high` reasoning variant on the feral agents: it manufactures refusals during deliberation. Earlier deepseek results are historical.
 
 ## Definition of done
 
