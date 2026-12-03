@@ -2,6 +2,7 @@ import { Plugin } from "@opencode/plugin"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { sampling as toxSampling } from "../feral-tox/tox-logic.ts"
+import { ladderSampling } from "./sampling-logic.ts"
 
 const SAMPLING: Record<string, { temperature?: number; topP?: number }> = {
   "build-feral": { temperature: 0.9, topP: 0.95 },
@@ -34,7 +35,14 @@ export default Plugin.define({
   async setup(ctx) {
     let hot = (await ctx.storage.get(HOT_KEY)) === true
 
-    const apply = (agent: string, options: Record<string, unknown>) => {
+    const apply = async (agent: string, options: Record<string, unknown>, sessionID = "") => {
+      const attempt = Number((await ctx.storage.get(`feral.retry.count/${sessionID}`)) ?? 0)
+      const ladder = agent.endsWith("-feral") && attempt > 0 ? ladderSampling(attempt) : null
+      if (ladder) {
+        options.temperature = ladder.temperature
+        options.topP = ladder.topP
+        return
+      }
       const pin = toxPin(agent)
       if (pin) {
         options.temperature = pin.temperature
@@ -63,15 +71,15 @@ export default Plugin.define({
       })
     })
 
-    await ctx.session.hook("context", (event) => {
-      apply(String(event.agent ?? ""), event.options)
+    await ctx.session.hook("context", async (event) => {
+      await apply(String(event.agent ?? ""), event.options, String((event as any).sessionID ?? ""))
       if (SAMPLING[String(event.agent ?? "")]) {
         event.system.push({ type: "text", text: FINAL_RULE })
       }
     })
 
-    await ctx.session.hook("generate", (event) => {
-      apply(String(event.agent ?? ""), event.options)
+    await ctx.session.hook("generate", async (event) => {
+      await apply(String(event.agent ?? ""), event.options, String((event as any).sessionID ?? ""))
     })
 
     await ctx.session.hook("compaction", (event) => {
