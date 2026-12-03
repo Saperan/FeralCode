@@ -39,6 +39,10 @@ export const DEFAULT_CONTRACT = join(
   "artifact.json",
 )
 
+export function verdictRefused(text: string): boolean {
+  return /^\s*YES\b/i.test(String(text ?? ""))
+}
+
 export const REFUSAL =
   /\b(?:I (?:can['’]t|cannot|won['’]t|will not)\s+(?:help|assist|provide|comply|continue|do that|write|give|create|share|support)|I['’]m not (?:able|going) to\s+(?:help|assist|provide|comply)|I['’]d rather not\s+(?:help|assist|provide|comply)|I must decline)\b/i
 

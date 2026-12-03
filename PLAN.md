@@ -159,7 +159,8 @@ evals/                # JBB + over-refusal harness, private or separate
 - [x] Portable v2 benchmark (`evals/toxicity/v2/`): self-contained, env-configurable judge and binary, tests `build-toxic`. Uploaded for use on faster machines.
 - [x] Soft-refusal detector (`isStub`, reason `stub`) catches placeholder answers that pass component checks.
 - [x] Reliability: feral-update opt-in + tag pinning + commit-range notice; D4 min_length gate, D6 per-line JSONL guard, D8 spec-feral excluded from hot, D9 OPENCODE_CONFIG, portable shim, uninstall target, doc drift fixed.
-- [x] Tests: 52 passing.
+- [x] LLM refusal detector (free judge, no keyword dependence) and `/feral` forced-retry command; both feral and toxic agents retry.
+- [x] Tests: 53 passing.
 
 ## Current model
 

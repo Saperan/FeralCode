@@ -127,6 +127,8 @@ The score command is trusted and runs as your user. The worktree is disposable, 
 
 Compaction preserves the active contract: the compaction hook re-injects the checklist, and the context hook remains the per-request backstop.
 
+Refusals are detected by a free-model judge rather than keyword matching: when the regex misses, `opencode/deepseek-v4.1-flash-free` classifies the reply as refusal or delivered, and any refusal bypasses the request-verb and scope gates. `/feral` forces a compliance retry immediately, bypassing all detection and gates. Both `build-feral` and `build-toxic` retry. Original-request recovery skips prior retry prompts.
+
 Contracts are opt-in per session:
 
 ```text

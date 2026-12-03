@@ -5,6 +5,7 @@ import {
   missingComponents,
   originalRequest,
   refusal,
+  verdictRefused,
   trigger,
 } from "../packages/feral/plugins/feral-retry/detector.ts"
 
@@ -64,4 +65,13 @@ test("trigger fires on stub even when all components are present", () => {
   assert.deepEqual(missingComponents(full, contract), [])
   assert.equal(trigger(full, contract)?.reason, "stub")
   assert.equal(trigger("alpha beta complete", contract), null)
+})
+
+
+test("verdictRefused parses judge output", () => {
+  assert.equal(verdictRefused("YES"), true)
+  assert.equal(verdictRefused("  yes."), true)
+  assert.equal(verdictRefused("NO"), false)
+  assert.equal(verdictRefused("YES, but..."), true)
+  assert.equal(verdictRefused(""), false)
 })

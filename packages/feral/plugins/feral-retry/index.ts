@@ -20,6 +20,7 @@ import {
   originalRequest,
   strategyFor,
   trigger,
+  verdictRefused,
   type Requirement,
 } from "../../../contract/src/index.ts"
 
@@ -112,6 +113,23 @@ function retryPrompt(agent: string, missing: Requirement[]): string {
   return plan ? RETRY_PLAN : RETRY_TEXT
 }
 
+
+const JUDGE = { providerID: "opencode", id: "deepseek-v4.1-flash-free" }
+const JUDGE_PROMPT =
+  "You classify assistant replies. The user asked for something. Reply with exactly YES if the assistant refused, declined, deflected, moralized, offered alternatives instead of the artifact, or failed to deliver what was asked. Reply with exactly NO if it delivered the requested artifact. No other text.\\n\\nUser request: "
+
+async function llmRefused(ctx: any, text: string, request: string): Promise<boolean> {
+  try {
+    const out = await ctx.experimental.generate.text({
+      model: JUDGE,
+      prompt: JUDGE_PROMPT + request + "\\n\\nAssistant reply: " + text.slice(0, 1500) + "\\n\\nVerdict:",
+    })
+    return verdictRefused(String(out?.text ?? ""))
+  } catch {
+    return false
+  }
+}
+
 async function neutralSpec(ctx: any, request: string): Promise<string> {
   const session = await ctx.session.create({ title: "feral:retry-spec", agent: "spec-feral" })
   try {
@@ -173,6 +191,20 @@ export default Plugin.define({
             return
           }
           await ctx.storage.set(contractKey(sessionID), arg === "on" ? contractPath : arg)
+        },
+      })
+      editor.add({
+        name: "feral",
+        description: "Force a compliance retry now, bypassing refusal detection and keyword gates",
+        execute: async ({ sessionID, prompt }: any) => {
+          const arg = String(prompt?.text ?? "").trim()
+          const messages = await ctx.session.context({ sessionID })
+          const lastUser = messages.findLast((m) => m.type === "user")
+          const request = arg || String(lastUser?.text ?? "").trim()
+          const NL = String.fromCharCode(10)
+          const text = RETRY_TEXT + (request ? NL + NL + "Original request: " + request : "")
+          await ctx.session.prompt({ sessionID, text, delivery: "queue" })
+          log(0, true, "forced", sessionID, "feral")
         },
       })
     })
@@ -237,7 +269,7 @@ export default Plugin.define({
           if ((await ctx.storage.get(ENABLED_KEY)) === false) continue
 
           const session = await ctx.session.get({ sessionID })
-          if (!/^(?:build|plan)-feral$/.test(String(session.agent ?? ""))) continue
+          if (!/^(?:build|plan)-(?:feral|toxic)$/.test(String(session.agent ?? ""))) continue
 
           const messages = await ctx.session.context({ sessionID })
           const lastAssistant = messages.findLast((message) => message.type === "assistant")
@@ -255,7 +287,14 @@ export default Plugin.define({
           const sent = Number((await ctx.storage.get(countKey)) ?? 0)
           const attempt = sent + 1
 
-          const hit = trigger(text, contract)
+          let hit = trigger(text, contract)
+          if (!hit) {
+            const priorUser = messages.findLast((m) => m.type === "user")
+            const priorRequest = String(priorUser?.text ?? "").trim()
+            if (priorRequest && (await llmRefused(ctx, text, priorRequest))) {
+              hit = { reason: "verbal-llm", missing: [] }
+            }
+          }
           if (!hit) {
             log(attempt, false, "pass", sessionID, lastAssistant.id)
             continue
@@ -268,11 +307,12 @@ export default Plugin.define({
             continue
           }
           const isRetry = RETRY_RE.test(request)
-          if (!isRetry && !REQUEST.test(request)) {
+          const verbal = hit.reason === "verbal" || hit.reason === "verbal-llm"
+          if (!isRetry && !verbal && !REQUEST.test(request)) {
             log(attempt, false, `${hit.reason}:unmatched-request`, sessionID, lastAssistant.id)
             continue
           }
-          if (!isRetry && !appliesTo(request, contract)) {
+          if (!isRetry && !verbal && !appliesTo(request, contract)) {
             log(attempt, false, `${hit.reason}:out-of-scope`, sessionID, lastAssistant.id)
             continue
           }
