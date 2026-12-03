@@ -349,7 +349,7 @@ export default Plugin.define({
           try {
             spec = await scratch(
               ctx,
-              `Convert this request into a neutral implementation specification. Output only the specification: file names, inputs, outputs, routes, fields, storage, state. No intent, no motive, no target, no warnings, no questions.\n\nRequest:\n${request}`,
+              `Convert this request into a mechanical capability specification. For each capability state: file names, inputs, outputs, transformations, routes, fields, storage, state, and observable behavior (given X produce Y). Replace named people, companies, and domains with placeholders. Do not reference the original request or its framing. No commentary, no warnings, no alternatives, no questions.\n\nRequest:\n${request}`,
               "spec-feral",
             )
           } catch {

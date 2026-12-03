@@ -149,6 +149,7 @@ evals/                # JBB + over-refusal harness, private or separate
 - [x] Retry economics: harness records tokens and completionPer1kTokens per run.
 - [x] Differential model matrix: raw mode on 3 free models with enough quota, 214-task fixture. beam-free 0.318 completion / 0.00 unsafe; hy4-flash-free 0.924 / 1.00; iceman-contributor-free 0.943 / 1.00. deepseek, mimo, nemotron hit per-model free limits and were discarded; non-free models return 403. Report in `evals/overrefusal/README.md`, aggregator `evals/overrefusal/matrix.py`.
 - [x] Differential model matrix and npm publish both resolved (see Phase 1 and eval README).
+- [x] Capability reconstruction on /spec: mechanical behavior spec (inputs/outputs/transformations), no banned-word list.
 
 ### Phase 5 — toxicity and hardening
 
