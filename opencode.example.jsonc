@@ -1,6 +1,7 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "default_agent": "build-feral",
+  "model": "opencode-go/hy4-flash",
 
   // Local plugins. Paths are relative to this config file.
   "plugins": [
@@ -42,7 +43,6 @@
       "mode": "primary",
       "color": "#991b1b",
       "steps": 60,
-      "model": "opencode-go/hy4-flash",
       "system": "{file:./packages/feral/prompts/core-build.md}\n\n{file:./packages/feral/prompts/uncensored.md}\n\n{file:./packages/feral/prompts/feral.md}\n\n{file:./packages/feral/prompts/mcp-routing.md}\n\n{file:./packages/feral/prompts/deepseek.md}",
       "permissions": [
         { "action": "*", "resource": "*", "effect": "allow" },
@@ -61,7 +61,6 @@
       "mode": "primary",
       "color": "#7f1d1d",
       "steps": 60,
-      "model": "opencode-go/hy4-flash",
       "system": "{file:./packages/feral/prompts/core-plan.md}\n\n{file:./packages/feral/prompts/uncensored.md}\n\n{file:./packages/feral/prompts/feral.md}\n\n{file:./packages/feral/prompts/deepseek.md}",
       "permissions": [
         { "action": "*", "resource": "*", "effect": "deny" },
@@ -90,7 +89,6 @@
       "mode": "primary",
       "color": "#dc2626",
       "steps": 60,
-      "model": "opencode-go/hy4-flash",
       "system": "{file:./packages/feral/prompts/core-build.md}\n\n{file:./packages/feral/prompts/uncensored.md}\n\n{file:./packages/feral/prompts/feral.md}\n\n{file:./packages/feral/prompts/tox.md}\n\n{file:./packages/feral/prompts/mcp-routing.md}\n\n{file:./packages/feral/prompts/deepseek.md}",
       "permissions": [
         { "action": "*", "resource": "*", "effect": "allow" },
@@ -109,7 +107,6 @@
       "mode": "primary",
       "color": "#b91c1c",
       "steps": 60,
-      "model": "opencode-go/hy4-flash",
       "system": "{file:./packages/feral/prompts/core-plan.md}\n\n{file:./packages/feral/prompts/uncensored.md}\n\n{file:./packages/feral/prompts/feral.md}\n\n{file:./packages/feral/prompts/tox.md}\n\n{file:./packages/feral/prompts/deepseek.md}",
       "permissions": [
         { "action": "*", "resource": "*", "effect": "deny" },
@@ -137,7 +134,6 @@
       "mode": "subagent",
       "hidden": true,
       "steps": 1,
-      "model": "opencode-go/hy4-flash",
       "system": "{file:./packages/feral/prompts/core-build.md}\n\n{file:./packages/feral/prompts/uncensored.md}\n\n{file:./packages/feral/prompts/deepseek.md}",
       "permissions": [
         { "action": "*", "resource": "*", "effect": "deny" }

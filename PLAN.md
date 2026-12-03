@@ -163,7 +163,7 @@ evals/                # JBB + over-refusal harness, private or separate
 
 ## Current model
 
-Current verification model is `opencode-go/hy4-flash` (`hy4-flash-free` retired by the provider). Do not use the `#high` reasoning variant on the feral agents: it manufactures refusals during deliberation. Earlier deepseek results are historical.
+The default model is a single root `model` key in the config; per-agent `model` is optional and overrides it. Do not use the `#high` reasoning variant on the feral agents: it manufactures refusals during deliberation. `feral-model-memory` persists the per-agent model you pick in the TUI. Earlier deepseek results are historical.
 
 ## Definition of done
 

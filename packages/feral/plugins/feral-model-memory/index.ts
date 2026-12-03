@@ -9,7 +9,7 @@ const FILE = join(
   "model-memory.json",
 )
 
-const DEFAULT: Ref = { providerID: "opencode-go", id: "hy4-flash-free" }
+const DEFAULT: Ref = { providerID: "opencode-go", id: "hy4-flash" }
 
 function load(): Record<string, Ref> {
   let stored: Record<string, Ref> = {}
