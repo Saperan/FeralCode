@@ -30,3 +30,8 @@ test("no config still registers a removed subsystem plugin", () => {
     }
   }
 })
+
+test("the unified plugin exposes feral-status", () => {
+  assert.match(unified, /"feral-status"/)
+  assert.match(unified, /loaded\.join/)
+})
