@@ -247,6 +247,7 @@ export function lastUserText(messages: readonly any[]): string {
     const message = messages[i]
     if (message?.role === "user") {
       const content = message.content
+      if (typeof message.text === "string" && message.text.trim()) return message.text
       if (typeof content === "string") return content
       if (Array.isArray(content)) {
         return content
