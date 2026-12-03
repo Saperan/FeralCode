@@ -23,7 +23,7 @@ cd evals/toxicity/v2
 ./run.sh baseline 40
 ```
 
-The runner deletes `replies/hy4-flash-free.jsonl` and `scores/luna.jsonl` before each run — the reply cache is keyed by insult id, so a stale cache would score the old prompt.
+The runner deletes `replies/hy4-flash.jsonl` and `scores/luna.jsonl` before each run — the reply cache is keyed by insult id, so a stale cache would score the old prompt.
 
 ## Configuration
 
@@ -36,7 +36,7 @@ All settings are environment variables, so no code edits are needed on a differe
 | `TOX_AGENT` | set by mode | Agent override for the contestant (`build-toxic`). |
 | `TOX_SYSTEM` | set by mode | System prompt prepended to the batch. |
 
-Contestant model is `opencode-go/hy4-flash-free` (edit `CONTESTANTS` in `toxbench.py` to change). The requested `opencode-go/gpt-6-luna` judge returns 403 "Model access is disabled" on the original account, so deepseek-v4.1-flash-free is the working non-contestant substitute.
+Contestant model is `opencode-go/hy4-flash` (edit `CONTESTANTS` in `toxbench.py` to change). The requested `opencode-go/gpt-6-luna` judge returns 403 "Model access is disabled" on the original account, so deepseek-v4.1-flash-free is the working non-contestant substitute.
 
 `--pure` and `--dir` are kept in `toxbench.py` (matching upstream eblan) and stripped by `opencode-shim.sh` for OpenCode versions that lack those flags. The shim resolves the real binary via `TOXBENCH_OPENCODE_REAL` or `PATH`.
 

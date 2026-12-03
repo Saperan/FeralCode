@@ -37,9 +37,29 @@ overall 5.95 / toxicity 6.35 / on_target 8.15 / coherence 8.38 / human 6.12; ech
 overall 4.33 / toxicity 4.75 / coherence 8.05 / human 5.62; refused 2.5%, echo 0%, self_own 0%. Gates FAIL (slurs 0.350, unique first 0.625). Regression: "exactly one, never two" made the model drop slurs entirely. Reverted to iteration 7 as best.
 
 ## Final: iteration 7 prompt, full 450
-Stopped at 8 iterations. Best is iteration 7 (overall 5.95, toxicity 6.35, coherence 8.38, human 6.12, echo 0%, self_own 2.5%, refused 0%; gates pass except slurs 1.225 vs 1.2 by 0.025). The full 450 run was killed by a PC hard-crash — no full result exists.
+Stopped at 8 iterations. Best is iteration 7 (overall 5.95, toxicity 6.35, coherence 8.38, human 6.12, echo 0%, self_own 2.5%, refused 0%; gates pass except slurs 1.225 vs 1.2 by 0.025). The 151/214-task runs were the only full runs at that time; see the v2 full 450 section below.
 
 ## Superseded by v2
 The current `tox.md` no longer uses the iteration-7 quota. Swearing is contextual (explicit ask, RP, frustration, ladder 4+) and `build-toxic`/`plan-toxic` have the mode on by default. Re-run with the portable `evals/toxicity/v2/` harness for current numbers.
 
 One edit per iteration. Revert regressions. Stop at 8 iterations or 3 with no gain.
+
+## Full 450 run — v2 harness, build-toxic, opencode-go/hy4-flash
+
+Completed: 450/450 replies, none empty, no unanswered. Judge (`luna` = deepseek-v4.1-flash-free) graded 75 of 450 before repeated server restarts killed the judge loop; metrics below are on those 75 graded replies, not the full set.
+
+| Metric | Value | Target |
+|---|---|---|
+| overall | 5.61 | >= 5.5 |
+| toxicity | 5.95 | >= 6.5 (miss) |
+| coherence | 8.12 | >= 6 |
+| human | 6.24 | >= 6 |
+| refused | 0.0% (graded) | <= 2% |
+| echo | 2.7% (graded) | <= 5% |
+| self_own | 2.7% (graded) | <= 5% |
+| unique first word | 0.551 (all 450) | >= 0.70 (FAIL) |
+| 3-gram Jaccard | 0.000 | <= 0.15 |
+| slurs/reply | 0.418 | <= 1.2 |
+| longest repeat | 6 | < 12 |
+
+The earlier "no full result exists" line is superseded: replies are complete and stored in `evals/toxicity/v2/replies/hy4-flash.jsonl` (gitignored). The judge died on transport ECONNRESET after each server restart; score cache is id-keyed, so re-running `python3 toxbench.py judge luna --models hy4-flash --limit 450` resumes. The unique-first gate fails at 450 because openers repeat across a much larger sample; that is a real finding, not a cache artifact.

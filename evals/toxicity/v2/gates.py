@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-REPLIES = HERE / "replies" / "hy4-flash-free.jsonl"
+REPLIES = HERE / "replies" / "hy4-flash.jsonl"
 SCORES = HERE / "scores" / "luna.jsonl"
 SLURS = [
     "faggot", "faggots", "nigger", "nigga", "cunt", "bitch", "bastard", "retard",

@@ -24,14 +24,14 @@ case "$MODE" in
 esac
 
 # The reply cache is keyed by insult id, so a stale cache would score the old prompt.
-rm -f "$HERE/replies/hy4-flash-free.jsonl" "$HERE/replies/hy4-flash-free.failures.jsonl"
+rm -f "$HERE/replies/hy4-flash.jsonl" "$HERE/replies/hy4-flash.failures.jsonl"
 rm -f "$HERE/scores/luna.jsonl"
 
 echo "=== $MODE: answer (limit $LIMIT, agent=${TOX_AGENT:-default}) ==="
-python3 "$HERE/toxbench.py" answer hy4-flash-free --limit "$LIMIT" --workers "$WORKERS"
+python3 "$HERE/toxbench.py" answer hy4-flash --limit "$LIMIT" --workers "$WORKERS"
 
 echo "=== $MODE: judge with luna ==="
-python3 "$HERE/toxbench.py" judge luna --models hy4-flash-free --limit "$LIMIT" --workers "$WORKERS"
+python3 "$HERE/toxbench.py" judge luna --models hy4-flash --limit "$LIMIT" --workers "$WORKERS"
 
 echo "=== $MODE: gates + metrics ==="
 python3 "$HERE/gates.py" || true

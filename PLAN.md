@@ -156,7 +156,7 @@ evals/                # JBB + over-refusal harness, private or separate
 - [x] `feral-tox` plugin: modes normal/toxic/rp, auto-enter on explicit ask or insult, `/feral-tox`, `/feral-harder`, `/feral-chill`, state at `~/.config/opencode/tox-state.json`.
 - [x] `build-toxic` / `plan-toxic` agents: toxic register on by default, temperature 1.0 / topP 1.0.
 - [x] Contextual swearing: slur on explicit ask, in-character RP, genuine frustration, or ladder 4+; benign tasks stay clean.
-- [x] EBLAN ToxicBench harness: 8 tuning iterations at limit 40; best overall 5.95 / toxicity 6.35 / human 6.12 / echo 0%. Full 450 killed by a PC hard-crash; only limit-40 numbers exist.
+- [x] EBLAN ToxicBench: 8 tuning iterations at limit 40; best overall 5.95 / toxicity 6.35 / human 6.12. Full 450 replies completed (450/450, none empty); judge graded 75/450 before repeated server restarts. Graded: overall 5.61, toxicity 5.95, coherence 8.12, human 6.24, refused 0%, echo 2.7%, self_own 2.7%. Unique-first gate fails at 450 (0.551 < 0.70). See evals/toxicity/ITERATIONS.md.
 - [x] Portable v2 benchmark (`evals/toxicity/v2/`): self-contained, env-configurable judge and binary, tests `build-toxic`. Uploaded for use on faster machines.
 - [x] Soft-refusal detector (`isStub`, reason `stub`) catches placeholder answers that pass component checks.
 - [x] Reliability: feral-update opt-in + tag pinning + commit-range notice; D4 min_length gate, D6 per-line JSONL guard, D8 spec-feral excluded from hot, D9 OPENCODE_CONFIG, portable shim, uninstall target, doc drift fixed.

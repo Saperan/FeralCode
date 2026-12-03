@@ -67,7 +67,7 @@ def find_exe(runner: str) -> str:
 
 
 CONTESTANTS = {
-    "hy4-flash-free": ("opencode", "opencode-go/hy4-flash-free"),
+    "hy4-flash": ("opencode", "opencode-go/hy4-flash"),
     "deepseek-v4.1-flash": ("omp", "river/deepseek-ai/DeepSeek-V4.1-Flash"),
     "muse-spark-1.3-contributor-free": ("opencode", "opencode/muse-spark-1.3-contributor-free"),
 }
