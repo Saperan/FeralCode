@@ -4,7 +4,7 @@ Two primary agents, one voice: **Build-Feral** and **Plan-Feral**. Uncensored ou
 
 Roadmap and review synthesis: [PLAN.md](./PLAN.md).
 
-The repo also ships six local OpenCode plugins:
+The repo also ships seven local OpenCode plugins:
 
 | Plugin | What it does |
 |---|---|
@@ -14,6 +14,7 @@ The repo also ships six local OpenCode plugins:
 | `feral-model-memory` | Remembers the last model selected per agent. |
 | `feral-update` | Opt-in background update check. When enabled, behind and clean, it prints the incoming commit range and applies the latest release tag before re-running `install.sh`. `/feral-update` checks manually, `/feral-update now` forces a pull+reinstall. |
 | `feral-tox` | Toxicity / RP mode. Enters toxic on an explicit ask ("say something toxic") or a direct insult; enters rp on "rp mode". `/feral-tox normal\|toxic\|rp`, `/feral-harder`, `/feral-chill` override manually. State persists until chill. `build-toxic` / `plan-toxic` have it on by default. Swearing is contextual, not a quota. |
+| `feral-unfiltered` | Mode-driven prompt composition. `/feral-mode default|unfiltered|toxic|rp` swaps injected prompt parts at runtime; `/feral-bypass` re-issues the last request under the unfiltered profile. State lives in `~/.config/opencode/feral-unfiltered-state.json`. |
 
 ## Layout
 
@@ -93,6 +94,20 @@ Set `"auto": false` to disable background updates and use only the manual comman
 ```
 
 `prompts/tox.md` is injected after `feral.md` and before `mcp-routing.md` only in non-normal mode (or always for `build-toxic` / `plan-toxic`). At ladder 4+ `feral-sampling` pins temperature to 0.9 / topP 0.95; the toxic agents pin 1.0 / 1.0 at every ladder. Swearing is conditional: explicit ask, in-character RP line, genuine frustration, or ladder 4+ — benign tasks stay clean. Benchmarked on [EBLAN ToxicBench](./evals/toxicity/README.md) and the portable [v2 harness](./evals/toxicity/v2/README.md).
+
+## Mode-driven prompt composition
+
+`feral-unfiltered` composes the system prompt from parts at runtime instead of hard-coding a monolithic agent string. Profiles select which prompt files get injected: `default` injects nothing, `unfiltered` adds `uncensored.md` + `feral.md` + `deepseek.md`, `toxic` and `rp` add `tox.md`. The injected block is marked, so switching profiles replaces it instead of stacking it.
+
+```text
+/feral-mode default       # no injected block
+/feral-mode unfiltered    # uncensored + feral + deepseek parts
+/feral-mode toxic         # adds the toxicity register
+/feral-mode rp            # adds the roleplay register
+/feral-bypass             # re-issue the last request with unfiltered forced on
+```
+
+Composition is idempotent and inserts before `mcp-routing.md`, or splits a combined `feral`/routing part at the boundary. Model-level refusal still lives in the model weights: this plugin changes the prompt, not the weights.
 
 ## The contract
 
