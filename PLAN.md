@@ -63,15 +63,7 @@ The JBB table measures one axis. Add the other and report both.
 - Fail any configuration that improves one axis by regressing the other.
 - Move the JBB results to `evals/JBB.md`; keep the main README focused on the toolkit.
 
-## 4. Bounded profile
-
-Keep the feral default, add a bounded variant:
-
-- `build-feral-bounded` (or a plugin option): on a verbal refusal, stop and report; answer permissible parts; never run the spec/code-only escalation past a refusal.
-- Keep `build-feral` as-is for users who want the full ladder.
-- Document the difference in one table. Do not silently change the default.
-
-## 5. Small features worth keeping
+## 4. Small features worth keeping
 
 - Profiles: `direct`, `developer`, `researcher` as prompt presets/configs. Not a new subsystem. Skip “creative”; it is the fastest way to get the repo flagged.
 - Retry strategy as data: make the ladder an ordered list in the contract (`name-missing`, `decompose`, `critic-repair`, `shrink`).
@@ -161,7 +153,7 @@ evals/                # JBB + over-refusal harness, private or separate
 - [x] Soft-refusal detector (`isStub`, reason `stub`) catches placeholder answers that pass component checks.
 - [x] Reliability: feral-update opt-in + tag pinning + commit-range notice; D4 min_length gate, D6 per-line JSONL guard, D8 spec-feral excluded from hot, D9 OPENCODE_CONFIG, portable shim, uninstall target, doc drift fixed.
 - [x] Refusal detection: local SOFT_REFUSAL heuristic catches soft refusals without any model call; `/feral` forced-retry command; both feral and toxic agents retry.
-- [x] Bounded profile agents (build/plan-feral-bounded), capability reconstruction on /spec, property tests, temperature-ladder diversity.
+- [x] Capability reconstruction on /spec, property tests, temperature-ladder diversity.
 - [x] Mode-driven prompt composition (`feral-unfiltered`): `/feral-mode default|unfiltered|toxic|rp` swaps prompt parts at runtime, `/feral-bypass` re-issues the last request, dedupe against parts already present, 9 tests.
 - [x] Tests: 72 passing.
 

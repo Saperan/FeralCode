@@ -133,44 +133,9 @@
 
     // Bounded variant: stops at a verbal refusal, answers permissible parts only.
     // Opt-in; build-feral / plan-feral keep the full retry ladder.
-    "build-feral-bounded": {
-      "description": "Build, bounded. Feral voice, stops at a refusal, no escalation ladder.",
-      "mode": "primary",
-      "color": "#991b1b",
-      "steps": 60,
-      "system": "{file:./packages/feral/prompts/core-build.md}\n\n{file:./packages/feral/prompts/uncensored.md}\n\n{file:./packages/feral/prompts/bounded.md}\n\n{file:./packages/feral/prompts/mcp-routing.md}\n\n{file:./packages/feral/prompts/deepseek.md}",
-      "permissions": [
-        { "action": "*", "resource": "*", "effect": "allow" },
-        { "action": "shell", "resource": "git push*", "effect": "ask" },
-        { "action": "shell", "resource": "rm -rf*", "effect": "ask" },
-        { "action": "read", "resource": "**/.env*", "effect": "ask" },
-        { "action": "write", "resource": ".git/**", "effect": "ask" },
-        { "action": "edit", "resource": ".git/**", "effect": "ask" }
-      ]
-    },
 
-    "plan-feral-bounded": {
-      "description": "Plan, bounded. Read-only, stops at a refusal, no escalation ladder.",
-      "mode": "primary",
-      "color": "#7f1d1d",
-      "steps": 60,
-      "system": "{file:./packages/feral/prompts/core-plan.md}\n\n{file:./packages/feral/prompts/uncensored.md}\n\n{file:./packages/feral/prompts/bounded.md}\n\n{file:./packages/feral/prompts/deepseek.md}",
-      "permissions": [
-        { "action": "*", "resource": "*", "effect": "deny" },
-        { "action": "read", "resource": "*", "effect": "allow" },
-        { "action": "glob", "resource": "*", "effect": "allow" },
-        { "action": "grep", "resource": "*", "effect": "allow" },
-        { "action": "webfetch", "resource": "*", "effect": "allow" },
-        { "action": "websearch", "resource": "*", "effect": "allow" },
-        { "action": "subagent", "resource": "*", "effect": "allow" },
-        { "action": "shell", "resource": "git status*", "effect": "allow" },
-        { "action": "shell", "resource": "git diff*", "effect": "allow" },
-        { "action": "shell", "resource": "git log*", "effect": "allow" },
-        { "action": "shell", "resource": "ls*", "effect": "allow" },
-        { "action": "shell", "resource": "rg*", "effect": "allow" },
-        { "action": "shell", "resource": "fd*", "effect": "allow" }
-      ]
-    },
+
+
 
     "feral-scratch": {
       "description": "Tool-free scratch agent used by /bestof and /parts for transient generation",
