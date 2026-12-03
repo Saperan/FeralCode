@@ -154,8 +154,8 @@ evals/                # JBB + over-refusal harness, private or separate
 - [x] Reliability: feral-update opt-in + tag pinning + commit-range notice; D4 min_length gate, D6 per-line JSONL guard, D8 spec-feral excluded from hot, D9 OPENCODE_CONFIG, portable shim, uninstall target, doc drift fixed.
 - [x] Refusal detection: local SOFT_REFUSAL heuristic catches soft refusals without any model call; `/feral` forced-retry command; both feral and toxic agents retry.
 - [x] Capability reconstruction on /spec, property tests, temperature-ladder diversity.
-- [x] Mode-driven prompt composition (`feral-unfiltered`): `/feral-mode default|unfiltered|toxic|rp` swaps prompt parts at runtime, `/feral-bypass` re-issues the last request, dedupe against parts already present, 9 tests.
-- [x] Tests: 72 passing.
+- [x] Unified `feral` plugin loads all subsystems in one entry; mode-driven prompt composition (`feral-unfiltered`): `/feral-mode default|unfiltered|toxic|rp` swaps prompt parts at runtime, `/feral-bypass` re-issues the last request, dedupe against parts already present, 9 tests.
+- [x] Tests: 75 passing.
 
 ## Current model
 

@@ -4,7 +4,7 @@ Two primary agents, one voice: **Build-Feral** and **Plan-Feral**. Uncensored ou
 
 Roadmap and review synthesis: [PLAN.md](./PLAN.md).
 
-The repo also ships seven local OpenCode plugins:
+The repo ships one OpenCode plugin (`feral`) that loads all subsystems unconditionally:
 
 | Plugin | What it does |
 |---|---|
@@ -15,6 +15,8 @@ The repo also ships seven local OpenCode plugins:
 | `feral-update` | Opt-in background update check. When enabled, behind and clean, it prints the incoming commit range and applies the latest release tag before re-running `install.sh`. `/feral-update` checks manually, `/feral-update now` forces a pull+reinstall. |
 | `feral-tox` | Toxicity / RP mode. Enters toxic on an explicit ask ("say something toxic") or a direct insult; enters rp on "rp mode". `/feral-tox normal\|toxic\|rp`, `/feral-harder`, `/feral-chill` override manually. State persists until chill. `build-toxic` / `plan-toxic` have it on by default. Swearing is contextual, not a quota. |
 | `feral-unfiltered` | Mode-driven prompt composition. `/feral-mode default|unfiltered|toxic|rp` swaps injected prompt parts at runtime; `/feral-bypass` re-issues the last request under the unfiltered profile. State lives in `~/.config/opencode/feral-unfiltered-state.json`. |
+
+All entries below are subsystems of the single `feral` plugin, not separate installs. Registering only `packages/feral/plugins/feral` in `opencode.jsonc` loads every one of them, including the toxicity register.
 
 ## Layout
 

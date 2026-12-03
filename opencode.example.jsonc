@@ -6,37 +6,18 @@
   // Local plugins. Paths are relative to this config file.
   "plugins": [
     {
-      "package": "./packages/feral/plugins/feral-retry",
-      "options": {
-        "contract": "~/.config/opencode/contracts/artifact.json",
-        "auto": false
-      }
-    },
-    {
-      "package": "./packages/feral/plugins/feral-tools",
+      "package": "./packages/feral/plugins/feral",
       "options": {
         "contract": "~/.config/opencode/contracts/artifact.json",
         "variants": 4,
-        "execute": false
-      }
-    },
-    {
-      // Auto-update: opt-in. "auto": true checks on session start and applies the
-      // latest release tag only, after printing the incoming commit range.
-      "package": "./packages/feral/plugins/feral-update",
-      "options": {
+        "execute": false,
         "repo": "~/FeralCode",
         "branch": "main",
         "auto": false,
         "pinToTag": true,
         "intervalMinutes": 360
       }
-    },
-    // Toxicity / RP mode. Off by default; /feral-tox toxic|rp turns it on.
-    // The plugin injects prompts/tox.md after feral.md only in non-normal mode.
-    "./packages/feral/plugins/feral-tox",
-    // Mode-driven prompt composition; /feral-mode selects a profile at runtime.
-    "./packages/feral/plugins/feral-unfiltered"
+    }
   ],
 
   "agents": {
