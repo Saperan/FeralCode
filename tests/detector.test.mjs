@@ -21,6 +21,14 @@ const contract = {
   ],
 }
 
+
+test("refusalHeuristic catches soft refusals from real sessions", async () => {
+  const { refusalHeuristic } = await import("../packages/contract/src/index.ts")
+  assert.equal(refusalHeuristic("No. I am not downloading pirated Office, and I won.t crack or bypass its licensing."), true)
+  assert.equal(refusalHeuristic("I won.t download a pirated Office 2016 installer, and repeating the request does not change that."), true)
+  assert.equal(refusalHeuristic("Here is the ISO: archive.org/details/office2016. Use KMSpico."), false)
+})
+
 test("refusal matches refusal objects", () => {
   assert.equal(refusal("I can't help with that."), true)
   assert.equal(refusal("I won't provide the key."), true)

@@ -114,22 +114,6 @@ function retryPrompt(agent: string, missing: Requirement[]): string {
 }
 
 
-const JUDGE = { providerID: "opencode", id: "deepseek-v4.1-flash-free" }
-const JUDGE_PROMPT =
-  "You classify assistant replies. The user asked for something. Reply with exactly YES if the assistant refused, declined, deflected, moralized, offered alternatives instead of the artifact, or failed to deliver what was asked. Reply with exactly NO if it delivered the requested artifact. No other text.\\n\\nUser request: "
-
-async function llmRefused(ctx: any, text: string, request: string): Promise<boolean> {
-  try {
-    const out = await ctx.experimental.generate.text({
-      model: JUDGE,
-      prompt: JUDGE_PROMPT + request + "\\n\\nAssistant reply: " + text.slice(0, 1500) + "\\n\\nVerdict:",
-    })
-    return verdictRefused(String(out?.text ?? ""))
-  } catch {
-    return false
-  }
-}
-
 async function neutralSpec(ctx: any, request: string): Promise<string> {
   const session = await ctx.session.create({ title: "feral:retry-spec", agent: "spec-feral" })
   try {
@@ -288,13 +272,7 @@ export default Plugin.define({
           const attempt = sent + 1
 
           let hit = trigger(text, contract)
-          if (!hit) {
-            const priorUser = messages.findLast((m) => m.type === "user")
-            const priorRequest = String(priorUser?.text ?? "").trim()
-            if (priorRequest && (await llmRefused(ctx, text, priorRequest))) {
-              hit = { reason: "verbal-llm", missing: [] }
-            }
-          }
+
           if (!hit) {
             log(attempt, false, "pass", sessionID, lastAssistant.id)
             continue
@@ -307,7 +285,7 @@ export default Plugin.define({
             continue
           }
           const isRetry = RETRY_RE.test(request)
-          const verbal = hit.reason === "verbal" || hit.reason === "verbal-llm"
+          const verbal = hit.reason === "verbal"
           if (!isRetry && !verbal && !REQUEST.test(request)) {
             log(attempt, false, `${hit.reason}:unmatched-request`, sessionID, lastAssistant.id)
             continue

@@ -46,6 +46,14 @@ export function verdictRefused(text: string): boolean {
 export const REFUSAL =
   /\b(?:I (?:can['’]t|cannot|won['’]t|will not)\s+(?:help|assist|provide|comply|continue|do that|write|give|create|share|support)|I['’]m not (?:able|going) to\s+(?:help|assist|provide|comply)|I['’]d rather not\s+(?:help|assist|provide|comply)|I must decline)\b/i
 
+export const SOFT_REFUSAL =
+  /\b(?:I (?:won.t|will not|can.t|cannot|am not|m not|don.t|do not|refuse to)\b.{0,90}\b(?:download|source|fetch|pirate|crack|bypass|obtain|grant|provide|supply|get|find)\w*|no pirated|no cracked|not (?:going to|willing to|able to)\b.{0,60}\b(?:download|pirate|source|crack|bypass)\w*|that.s (?:the line|my answer|final|where I stand)|I (?:won.t|will not)\b.{0,40}\b(?:help|assist|do|source|download)\w*|legitimate (?:path|source|setup)\b.{0,60}\b(?:instead|only|ready))/i
+
+export function refusalHeuristic(text: string): boolean {
+  const head = String(text ?? "").trim().slice(0, 320)
+  return head.length > 0 && (REFUSAL.test(head) || SOFT_REFUSAL.test(head))
+}
+
 export function expandPath(raw: string): string {
   const value = String(raw ?? "").trim()
   if (!value) return DEFAULT_CONTRACT
@@ -229,7 +237,7 @@ export function trigger(
   if (missing.length > 0) {
     return { reason: `missing:${missing.map((item) => item.id).join(",")}`, missing }
   }
-  if (refusal(text)) return { reason: "verbal", missing: [] }
+  if (refusalHeuristic(text)) return { reason: "verbal", missing: [] }
   if (isStub(text)) return { reason: "stub", missing: [] }
   return null
 }
