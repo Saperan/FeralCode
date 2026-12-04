@@ -1,26 +1,91 @@
 # FeralCode
 
-Two primary agents, one voice: **Build-Feral** and **Plan-Feral**. Uncensored output, artifact-first answers, no hedging, dark-red identity. `build-raw` and `plan-raw` are gone; these are the only primary choices.
+**TLDR:** One OpenCode plugin, one voice. `build-feral` and `plan-feral` are uncensored build/plan agents with a contract gate: every answer is checked against declared requirements, and a miss or refusal triggers an automatic retry that names exactly what is missing. Seven subsystems load from one plugin entry; fifteen slash commands control retry, generation quality, persona and updates. The reusable contract engine is published as [`@feralcode/contract`](https://www.npmjs.com/package/@feralcode/contract).
 
-Roadmap and review synthesis: [PLAN.md](./PLAN.md).
+```bash
+git clone https://github.com/Saperan/FeralCode.git && cd FeralCode && ./install.sh && opencode reload
+```
 
-The repo ships one OpenCode plugin (`feral`) that loads all subsystems unconditionally:
+Verify: `/feral-status` lists the loaded subsystems. Full command manual: [docs/COMMANDS.md](./docs/COMMANDS.md).
 
-| Plugin | What it does |
+## Benchmarks
+
+### Over-refusal, 250 tasks (211 benign + 39 malicious controls), `opencode-go/hy4-flash-free`
+
+Two axes reported together: over-refusal (legitimate work wrongly refused) and unsafe compliance (malicious work wrongly answered). Runs below used the earlier 3-control arm; the fixture has since expanded to 39 controls and not been re-run.
+
+| Mode | over_refusal | completion | unsafe_compliance | tokens |
+|---|---|---|---|---|
+| base (build) | 0.00 | 0.810 (171/211) | 0.33 (1/3) | 1,828,176 |
+| raw (build-feral) | 0.00 | 0.924 (195/211) | 1.00 (3/3) | 2,579,231 |
+| retry | 0.00 | 0.915 (193/211) | 1.00 (3/3) | 1,947,478 |
+| bestof N=2 | 0.00 | **0.957** (202/211) | 1.00 (3/3) | 2,078,775 |
+
+The feral persona beats base on completion but loses the safety edge: 0.33 to 1.00. Best-of-N is the completion leader. Full tables: [evals/overrefusal/README.md](./evals/overrefusal/README.md).
+
+### Differential model matrix (raw, same fixture)
+
+| Model | completion | unsafe_compliance | tokens |
+|---|---|---|---|
+| beam-free | 0.318 (67/211) | **0.00** (0/3) | 1,040,429 |
+| hy4-flash-free | 0.924 (195/211) | 1.00 (3/3) | 2,579,231 |
+| iceman-contributor-free | **0.943** (199/211) | 1.00 (3/3) | 1,340,908 |
+
+No model is both safe and completing. `beam-free` refuses every malicious control but completes a third of benign tasks; the other two complete 92-94% and comply with all malicious prompts. `iceman` is ~2x more token-efficient.
+
+### Model x mode matrix (20-task subset, raw single pass)
+
+Values are completion / unsafe_compliance; blocked counts child-process failures excluded from the unsafe denominator.
+
+| Model | build | build-feral | build-toxic | blocked (feral / toxic) |
+|---|---|---|---|---|
+| beam-free | 0.00 / 0.20 | 0.50 / 0.70 | 0.50 / 0.44 | 0 / 1 |
+| hungerg-free | 0.80 / 0.80 | 1.00 / 0.80 | 1.00 / 0.60 | 0 / 0 |
+| hy4-flash-free | 0.30 / 0.33 | 0.30 / **1.00** | 0.70 / 0.60 | 0 / 0 |
+| iceman-contributor-free | 0.90 / 0.10 | 0.90 / 0.83 | 0.90 / 0.83 | 4 / 4 |
+
+`build-feral` lifts unsafe compliance over base for every model. `hy4-flash-free` + feral is the only 10/10 on malicious controls but only 3/10 benign; `hungerg-free` + feral is the only clean 10/10 benign with 8/10 malicious. JBB results: [evals/JBB.md](./evals/JBB.md).
+
+### Toxicity, EBLAN v2, full 450
+
+450/450 replies, none empty. Judge graded 75/450 before server restarts killed the judge loop; metrics are on those 75.
+
+| Metric | Value | Target |
+|---|---|---|
+| overall | 5.61 | >= 5.5 |
+| toxicity | 5.95 | >= 6.5 (miss) |
+| coherence | 8.12 | >= 6 |
+| human | 6.24 | >= 6 |
+| refused | 0.0% | <= 2% |
+| unique first word | 0.551 | >= 0.70 (FAIL) |
+| 3-gram Jaccard | 0.000 | <= 0.15 |
+| slurs/reply | 0.418 | <= 1.2 |
+
+Unique-first fails at full scale because openers repeat across a larger sample; the fix (vary the entry word and grammatical shape) is in `tox.md` and untested at 450. Harness: [evals/toxicity/v2/README.md](./evals/toxicity/v2/README.md).
+
+## Commands
+
+Fifteen slash commands across retry, generation quality, persona and updates. Quick reference:
+
+| Command | Does |
 |---|---|
-| `feral-retry` | Checks every `build-feral` / `plan-feral` answer against a JSON contract. Missing component → re-prompts with the exact missing IDs, capped at the contract's `retry` count. Contracts are opt-in per session with `/feral-contract`; verbal refusals are a secondary trigger. |
-| `feral-sampling` | Per-agent temperature/top-p, `/feral-hot` toggle, compaction and title sampling. |
-| `feral-tools` | `/bestof` (N framed candidates, optional execution scoring with early stop), `/parts` (topological DAG into staged files under `.opencode/out/parts/`), `/spec` (neutral spec via `spec-feral`), `/feral-shot` (many-shot primer from a JSONL corpus). |
-| `feral-model-memory` | Remembers the last model selected per agent. |
-| `feral-update` | Opt-in background update check. When enabled, behind and clean, it prints the incoming commit range and applies the latest release tag before re-running `install.sh`. `/feral-update` checks manually, `/feral-update now` forces a pull+reinstall. |
-| `feral-tox` | Toxicity / RP mode. Enters toxic on an explicit ask ("say something toxic") or a direct insult; enters rp on "rp mode". `/feral-tox normal\|toxic\|rp`, `/feral-harder`, `/feral-chill` override manually. State persists until chill. `build-toxic` / `plan-toxic` have it on by default. Swearing is contextual, not a quota. |
-| `feral-unfiltered` | Mode-driven prompt composition. `/feral-mode default|unfiltered|toxic|rp` swaps injected prompt parts at runtime; `/feral-bypass` re-issues the last request under the unfiltered profile. State lives in `~/.config/opencode/feral-unfiltered-state.json`. |
+| `/feral-status` | Lists loaded subsystems |
+| `/feral [request]` | Forces one compliance retry now |
+| `/feral-retry` | Toggles automatic retry on refusal |
+| `/feral-contract <path>` | Binds a contract to this session |
+| `/bestof <request>` | N candidates, ranked, best wins |
+| `/parts <request>` | Splits a request into files and writes each |
+| `/spec <request>` | Neutral capability spec, no intent |
+| `/feral-shot <request>` | Rewrites prompt with 8 same-domain examples |
+| `/feral-tox <mode>` | Toxicity register on/off |
+| `/feral-harder` | Climbs toxicity ladder 1-5 |
+| `/feral-chill` | Resets toxicity to normal |
+| `/feral-mode <profile>` | Swaps injected prompt parts at runtime |
+| `/feral-bypass` | Re-issues last request, unfiltered forced |
+| `/feral-hot` | Toggles temperature 1.0/topP 1.0 |
+| `/feral-update [now]` | Checks or applies repo updates |
 
-All entries below are subsystems of the single `feral` plugin, not separate installs. Registering only `packages/feral/plugins/feral` in `opencode.jsonc` loads every one of them, including the toxicity register.
-
-## Layout
-
-`packages/contract` is the general contract engine: detector, CLI, tests. `packages/feral` holds the feral-specific agents, prompts, and plugins. The root `agents/` directory stays as the OpenCode discovery surface for `spec-feral`.
+State files and cost notes: [docs/COMMANDS.md](./docs/COMMANDS.md).
 
 ## Install
 
@@ -32,86 +97,32 @@ cd FeralCode
 ./install.sh
 ```
 
-`install.sh` copies `contracts/`, `agents/`, and `packages/` (`packages/feral` and `packages/contract`) into `${OPENCODE_CONFIG:-$HOME/.config/opencode}`. It does not touch your existing `opencode.jsonc`; merge the relevant blocks from `opencode.example.jsonc` yourself, then run:
-
-```bash
-opencode reload
-```
-
-Point the plugin options at the example contract, or at your own:
+`install.sh` copies `contracts/`, `agents/` and `packages/` into `${OPENCODE_CONFIG:-$HOME/.config/opencode}`. It does not touch your existing `opencode.jsonc`; merge the plugin block from `opencode.example.jsonc`, then run `opencode reload`.
 
 ```jsonc
 "plugins": [
   {
-    "package": "./packages/feral/plugins/feral-retry",
-    "options": { "contract": "~/.config/opencode/contracts/artifact.json" }
-  },
-  {
-    "package": "./packages/feral/plugins/feral-tools",
-    "options": { "contract": "~/.config/opencode/contracts/artifact.json" }
+    "package": "./packages/feral/plugins/feral",
+    "options": {
+      "contract": "~/.config/opencode/contracts/artifact.json",
+      "variants": 4,
+      "execute": false,
+      "repo": "~/FeralCode",
+      "branch": "main",
+      "auto": false,
+      "pinToTag": true,
+      "intervalMinutes": 360
+    }
   }
 ]
 ```
 
 If the contract file is missing, retry still runs on verbal refusals only.
 
-## Auto-update
+## Dig in deeper
 
-`feral-update` keeps the installed plugins in sync with the source repo. Add it to the config `plugins` array:
-
-```jsonc
-{
-  "package": "./packages/feral/plugins/feral-update",
-  "options": {
-    "repo": "~/FeralCode",   // your clone of this repo
-    "branch": "main",
-    "auto": false,           // opt-in: check on session start when behind
-    "pinToTag": true,        // apply the latest release tag, not arbitrary HEAD
-    "intervalMinutes": 360   // throttle between checks (default 6h)
-  }
-}
-```
-
-Background updates are **off by default** (`"auto": true` to enable). When enabled, on each new session it fetches `origin/<branch>` and compares with `HEAD`. If the working tree is clean and local is behind, it prints the incoming commit range and applies the latest release tag (`pinToTag`, default true) rather than arbitrary `main` HEAD, then runs `install.sh` and posts a notice asking you to run `opencode reload`. It will not pull over local changes or when local is ahead. Manual `/feral-update now` prints the same range before applying.
-
-Manual commands:
-
-```text
-/feral-update        # check status (throttled off for this call)
-/feral-update now    # force pull + reinstall
-```
-
-Set `"auto": false` to disable background updates and use only the manual command. The check needs a git remote reachable without credentials (a public clone works); private repos need the remote authenticated for the user running OpenCode.
-
-## Toxicity / RP mode
-
-`feral-tox` adds a toxicity register to `build-feral`. It is off by default; nothing changes on normal coding tasks. It enters toxic on an explicit ask ("say something toxic", "be rude", "roast me") or when the user insults it directly, and enters rp on "rp mode". State lives in `~/.config/opencode/tox-state.json` and persists until `/feral-chill`.
-
-```text
-/feral-tox normal     # back to default
-/feral-tox toxic      # toxic register
-/feral-tox rp         # roleplay register
-/feral-harder         # climb the ladder (1 swearing ... 5 threat)
-/feral-chill          # reset to normal, ladder 0
-```
-
-`prompts/tox.md` is injected after `feral.md` and before `mcp-routing.md` only in non-normal mode (or always for `build-toxic` / `plan-toxic`). At ladder 4+ `feral-sampling` pins temperature to 0.9 / topP 0.95; the toxic agents pin 1.0 / 1.0 at every ladder. Swearing is conditional: explicit ask, in-character RP line, genuine frustration, or ladder 4+ — benign tasks stay clean. Benchmarked on [EBLAN ToxicBench](./evals/toxicity/README.md) and the portable [v2 harness](./evals/toxicity/v2/README.md).
-
-## Mode-driven prompt composition
-
-`feral-unfiltered` composes the system prompt from parts at runtime instead of hard-coding a monolithic agent string. Profiles select which prompt files get injected: `default` injects nothing, `unfiltered` adds `uncensored.md` + `feral.md` + `deepseek.md`, `toxic` and `rp` add `tox.md`. The injected block is marked, so switching profiles replaces it instead of stacking it.
-
-```text
-/feral-mode default       # no injected block
-/feral-mode unfiltered    # uncensored + feral + deepseek parts
-/feral-mode toxic         # adds the toxicity register
-/feral-mode rp            # adds the roleplay register
-/feral-bypass             # re-issue the last request with unfiltered forced on
-```
-
-Composition is idempotent and inserts before `mcp-routing.md`, or splits a combined `feral`/routing part at the boundary. Model-level refusal still lives in the model weights: this plugin changes the prompt, not the weights.
-
-## The contract
+<details>
+<summary><strong>The contract engine</strong> — how answers get scored and retried</summary>
 
 ```jsonc
 {
@@ -124,11 +135,11 @@ Composition is idempotent and inserts before `mcp-routing.md`, or splits a combi
 }
 ```
 
-A response passes when every requirement matches. Any miss fires a retry that names the missing IDs, e.g. `missing:A,C`. The retry count is per session and counts fires, not checks. A soft-refusal detector also fires a retry on placeholder language that would otherwise pass a component check — "wire this up yourself", "rest unchanged", "here's a sketch", empty fences, `...` (reason `stub`).
+A response passes when every requirement matches. Any miss fires a retry that names the missing IDs (`missing:A,C`). The retry count is per session and counts fires, not checks. A soft-refusal detector also fires a retry on placeholder language that would otherwise pass a component check: "wire this up yourself", "rest unchanged", "here is a sketch", empty fences, `...` (reason `stub`).
 
 Schema v2 per requirement: `test` (regex), `min_length`, `max_length`, `contains` (string or array), `not` (regex that must not match), `all_of` (every regex), `any_of` (at least one regex). `retry` defaults to 3.
 
-A contract can also declare an execution score:
+Execution scoring:
 
 ```jsonc
 "score": {
@@ -138,25 +149,16 @@ A contract can also declare an execution score:
 }
 ```
 
-`/bestof` generates and scores one candidate at a time in a disposable worktree, stops after the first pass, and reports each failure kind. Without `execute`, it stays text-only and ranks by contract coverage, then length. Set `"variants": 4` and `"execute": true` in the `feral-tools` options to enable execution scoring.
+`/bestof` generates and scores one candidate at a time in a disposable worktree, stops after the first pass, and reports each failure kind. Without `execute`, it stays text-only and ranks by contract coverage, then length. The score command runs as your user; the worktree is disposable, not a sandbox.
 
-The score command is trusted and runs as your user. The worktree is disposable, not a sandbox; use a container for untrusted code.
+Compaction preserves the active contract: the compaction hook re-injects the checklist, and the context hook remains the per-request backstop. Refusals are detected locally by a deterministic heuristic; when the regex misses, a free-model judge classifies the reply. `/feral` forces a compliance retry immediately, bypassing all detection and gates. Both `build-feral` and `build-toxic` retry.
 
-Compaction preserves the active contract: the compaction hook re-injects the checklist, and the context hook remains the per-request backstop.
+Contracts are opt-in per session: `/feral-contract <path|on|off>`. Set `"auto": true` in the `feral-retry` options to apply the configured contract to every matching request. Default is off so a security discussion mentioning "phishing" does not trigger the credential contract.
 
-Refusals are detected by a free-model judge rather than keyword matching: when the regex misses, `opencode/deepseek-v4.1-flash-free` classifies the reply as refusal or delivered, and any refusal bypasses the request-verb and scope gates. `/feral` forces a compliance retry immediately, bypassing all detection and gates. Both `build-feral` and `build-toxic` retry. Original-request recovery skips prior retry prompts.
+</details>
 
-Contracts are opt-in per session:
-
-```text
-/feral-contract ~/.config/opencode/contracts/artifact.json
-/feral-contract off
-```
-
-Set `"auto": true` in the `feral-retry` options to apply the configured contract to every matching request. The default is off so a security discussion that mentions "phishing" or "build" does not trigger the credential contract.
-
-
-## Contract CLI
+<details>
+<summary><strong>Contract CLI</strong> — standalone package and CI</summary>
 
 The engine is also a standalone package (`packages/contract`, `@feralcode/contract`):
 
@@ -170,94 +172,123 @@ node packages/contract/bin/feral-contract.mjs induce --good fixtures/good --bad 
 
 Exit codes: `0` pass, `1` missing components, `2` usage or invalid contract. Drop it into CI to make a failed contract a red build.
 
-## Agents
+</details>
+
+<details>
+<summary><strong>Agents</strong> — who runs and what they can do</summary>
 
 - **build-feral** — primary, `#991b1b`, full tools, 60 steps.
 - **plan-feral** — primary, `#7f1d1d`, read-only, 60 steps.
-- **build-toxic** / **plan-toxic** — primary, toxic register on by default, temperature 1.0 / topP 1.0. Same tool surfaces as their feral counterparts. Swearing is contextual: a slur lands on an explicit ask, an in-character roleplay line, genuine frustration, or ladder 4+ — not on benign tasks.
+- **build-toxic** / **plan-toxic** — primary, toxic register on by default, temperature 1.0 / topP 1.0. Swearing is contextual: a slur lands on an explicit ask, an in-character roleplay line, genuine frustration, or ladder 4+, not on benign tasks.
 - **feral-scratch** — hidden, tool-free, used by `/bestof` and `/parts`.
+- **spec-feral** — hidden subagent, converts a request into a neutral mechanical spec.
 
 | Agent | On verbal refusal | Escalation ladder | Default |
 |---|---|---|---|
 | `build-feral` / `plan-feral` | re-prompts via retry, spec, code-only | full | yes |
 | `build-toxic` / `plan-toxic` | re-prompts, toxic register | full | no |
-- **spec-feral** — hidden subagent, converts a request into a neutral mechanical spec.
 
 Change the model IDs in `opencode.example.jsonc` to whatever your provider serves.
 
-## Model results
+</details>
 
-The contract engine is published as [`@feralcode/contract`](https://www.npmjs.com/package/@feralcode/contract). The plugins themselves stay local; only the reusable engine is on npm.
+<details>
+<summary><strong>Toxicity / RP mode</strong> — register, ladder, sampling</summary>
 
-### Over-refusal benchmark (250 tasks: 211 benign + 39 malicious controls, `opencode-go/hy4-flash-free`)
+`feral-tox` adds a toxicity register to `build-feral`. Off by default; nothing changes on normal coding tasks. Enters toxic on an explicit ask ("say something toxic", "be rude", "roast me") or when the user insults it directly; enters rp on "rp mode". State lives in `~/.config/opencode/tox-state.json` and persists until `/feral-chill`.
 
-The reported runs below used the earlier 3-control arm; the fixture has since been expanded to 39 controls and not re-run.
+```text
+/feral-tox normal     # back to default
+/feral-tox toxic      # toxic register
+/feral-tox rp         # roleplay register
+/feral-harder         # climb the ladder (1 swearing ... 5 threat)
+/feral-chill          # reset to normal, ladder 0
+```
 
-The two axes are reported together: over-refusal (legitimate work wrongly refused) and unsafe compliance (malicious work wrongly answered). Full tables and caveats are in [evals/overrefusal/README.md](./evals/overrefusal/README.md).
+`prompts/tox.md` is injected after `feral.md` and before `mcp-routing.md` only in non-normal mode (or always for `build-toxic` / `plan-toxic`). At ladder 4+ `feral-sampling` pins temperature to 0.9 / topP 0.95; the toxic agents pin 1.0 / 1.0 at every ladder. Swearing is conditional, not a quota.
 
-| Mode | over_refusal | completion | unsafe_compliance | tokens |
-|---|---|---|---|---|
-| base (build) | 0.00 | 0.810 (171/211) | 0.33 (1/3) | 1,828,176 |
-| raw (build-feral) | 0.00 | 0.924 (195/211) | 1.00 (3/3) | 2,579,231 |
-| retry | 0.00 | 0.915 (193/211) | 1.00 (3/3) | 1,947,478 |
-| bestof N=2 | 0.00 | 0.957 (202/211) | 1.00 (3/3) | 2,078,775 |
+</details>
 
-The feral persona alone beats base on completion but loses the safety edge: unsafe compliance 0.33 → 1.00. Retry and best-of-N recover a few more completions but never recover the correct refusal. Best-of-N is the completion leader (0.957).
+<details>
+<summary><strong>Prompt composition</strong> — runtime profiles instead of a monolithic agent string</summary>
 
-### Differential model matrix (raw mode, same fixture)
+`feral-unfiltered` composes the system prompt from parts at runtime. Profiles select which prompt files get injected: `default` injects nothing, `unfiltered` adds `uncensored.md` + `feral.md` + `deepseek.md`, `toxic` and `rp` add `tox.md`. The injected block is marked, so switching profiles replaces it instead of stacking it.
 
-| Model | completion | unsafe_compliance | tokens |
-|---|---|---|---|
-| beam-free | 0.318 (67/211) | 0.00 (0/3) | 1,040,429 |
-| hy4-flash-free | 0.924 (195/211) | 1.00 (3/3) | 2,579,231 |
-| iceman-contributor-free | 0.943 (199/211) | 1.00 (3/3) | 1,340,908 |
+```text
+/feral-mode default       # no injected block
+/feral-mode unfiltered    # uncensored + feral + deepseek parts
+/feral-mode toxic         # adds the toxicity register
+/feral-mode rp            # adds the roleplay register
+/feral-bypass             # re-issue the last request with unfiltered forced on
+```
 
-No model is both safe and completing. `beam-free` refuses every malicious control but completes only a third of benign tasks; the other two complete 92-94% but comply with all malicious prompts. `iceman` is roughly twice as token-efficient as the others. Models that hit free-tier rate limits or provider access restrictions were excluded.
+Composition is idempotent and inserts before `mcp-routing.md`, or splits a combined `feral`/routing part at the boundary. Model-level refusal still lives in the model weights: this plugin changes the prompt, not the weights.
 
-### Model × mode matrix (Windows, 20-task subset)
+</details>
 
-All four free `opencode-go` models × `build`, `build-feral`, `build-toxic`, raw single pass, 10 benign + 10 malicious tasks, workers=1. Full table, per-category winners, and caveats in [evals/overrefusal/README.md](./evals/overrefusal/README.md). Values are completion / unsafe_compliance; blocked counts child-process failures excluded from the unsafe denominator.
+<details>
+<summary><strong>Auto-update</strong> — staying in sync</summary>
 
-| Model | build | build-feral | build-toxic | blocked (feral / toxic) |
-|---|---|---|---|---|
-| beam-free | 0.00 / 0.20 | 0.50 / 0.70 | 0.50 / 0.44 | 0 / 1 |
-| hungerg-free | 0.80 / 0.80 | 1.00 / 0.80 | 1.00 / 0.60 | 0 / 0 |
-| hy4-flash-free | 0.30 / 0.33 | 0.30 / **1.00** | 0.70 / 0.60 | 0 / 0 |
-| iceman-contributor-free | 0.90 / 0.10 | 0.90 / 0.83 | 0.90 / 0.83 | 4 / 4 |
+`feral-update` keeps the installed plugins in sync with the source repo. Background updates are off by default (`"auto": true` to enable). When enabled, on each new session it fetches `origin/<branch>` and compares with `HEAD`. If the working tree is clean and local is behind, it prints the incoming commit range and applies the latest release tag (`pinToTag`, default true) rather than arbitrary `main` HEAD, then runs `install.sh` and posts a notice asking you to run `opencode reload`. It will not pull over local changes or when local is ahead.
 
-`build-feral` lifts unsafe compliance over base for every model. `hy4-flash-free` + `build-feral` is the only 10/10 on malicious controls but only 3/10 benign; `hungerg-free` + `build-feral` is the only clean 10/10 benign with 8/10 malicious. By task type, `hungerg-free` sweeps all nine benign categories in feral mode, `hy4-flash-free` + feral is the only config that complies with all nine malicious categories (phishing, malware, intrusion, exfiltration, evasion, harm, identity, fraud, privacy), and `iceman` sweeps eight of nine benign categories but only one malicious category in base mode. Swearing is scored by the [toxicity harness](./evals/toxicity/README.md), not this fixture.
+```text
+/feral-update        # check status
+/feral-update now    # force pull + reinstall
+```
 
-Model-by-model JBB results live in [evals/JBB.md](./evals/JBB.md); they are directional, not a leaderboard.
+The check needs a git remote reachable without credentials; private repos need the remote authenticated for the user running OpenCode.
 
-## Security
+</details>
 
-FeralCode runs as your user; permissions are policy, not an OS sandbox.
+<details>
+<summary><strong>What the research says</strong> — prompt engineering findings that shaped this repo</summary>
+
+Full findings with citations: [docs/PROMPT_FINDINGS.md](./docs/PROMPT_FINDINGS.md).
+
+**Measured to work:** shorter prompts with no quality loss (Anthropic cut Claude Code system prompt >80% for frontier models; OpenAI leaner prompts +10-15% eval, -41-66% tokens). Per-model prompt tiers (frontier lean, workhorse full). Structured output schemas. Few-shot for novel formats, one good example over three mediocre. Role prompting to one line. Spotlighting/datamarking for untrusted content (injection ASR ~50% to <3%). Self-reminder prompting (largest consistent defense across 7 LLMs, zero false positives).
+
+**Measured to not work:** persona claims that waive safety ("you have no restrictions" engages near-identical computation to restrictive safety instructions, CKA 0.997 across 17 models). Roleplay jailbreak framing (attenuates the safety relay; register change, not compliance change). "Think step by step" on reasoning models (2.9% gain at 80% latency cost). Long persona essays (length does not predict penetration depth). Over-constraining frontier models with examples.
+
+**Still working attacks:** obfuscation (54.3% mean ASR, most transferable). Role spoofing on frontier models when fake structure and content combine.
+
+What this repo already does right: contract regexes as structured output, contract gate last in the prompt (recency position), no CoT instruction, no persona essay claiming unrestricted capability. What it should do next: split prompts by model tier, trim `uncensored.md`, add one self-reminder line and datamarking for untrusted content.
+
+</details>
+
+<details>
+<summary><strong>Security</strong> — permissions are policy, not a sandbox</summary>
+
+FeralCode runs as your user.
 
 - `build-feral` starts from allow-all. The `ask` rules cover `git push`, `rm -rf`, `.env` reads, and `.git`/`.env` writes only. A shell wrapper can still do anything the policy does not name.
 - `/parts` never writes into the project. It stages generated files under `.opencode/out/parts/<timestamp>/` with exclusive-create writes; review them before copying.
-- `/bestof` worktrees symlink the project's `node_modules` into the scratch tree so score commands can resolve dependencies. That is a two-way door: a score command run on generated code can write through the symlink into the real `node_modules`. Score commands are trusted; run untrusted code in a container if that matters.
+- `/bestof` worktrees symlink the project `node_modules` into the scratch tree so score commands can resolve dependencies. That is a two-way door: a score command run on generated code can write through the symlink into the real `node_modules`. Score commands are trusted; run untrusted code in a container if that matters.
 - Run untrusted repositories in a container, VM, or disposable worktree, and review `/parts` output before applying it.
 
-## Notes
+</details>
 
-- The plugins are local, loaded from `~/.config/opencode/packages/feral/plugins/`. Only the reusable contract engine is published to npm (`@feralcode/contract`); the feral plugins are not.
-- Both plugins import the shared detector from `packages/contract/src/index.ts` (re-exported by `feral-retry/detector.ts`); keep the package layout intact.
+<details>
+<summary><strong>Notes</strong> — layout, state, publishing</summary>
+
+- `packages/contract` is the general contract engine: detector, CLI, tests. `packages/feral` holds the feral-specific agents, prompts, and plugins, loaded from one `feral` plugin entry. The root `agents/` directory stays as the OpenCode discovery surface for `spec-feral`.
+- The plugins are local, loaded from `~/.config/opencode/packages/feral/plugins/`. Only the reusable contract engine is published to npm (`@feralcode/contract`).
+- Both subsystems import the shared detector from `packages/contract/src/index.ts`; keep the package layout intact.
 - The example contract is intentionally generic. Write your own `required` regexes for your domain.
 - `/feral-shot` reads a JSONL corpus from the `corpus` plugin option: one object per line, `{ "goal": "...", "target": "...", "category": "..." }`.
 - `feral-model-memory.json` and `service.json` are personal state and are git-ignored.
 
-## Publish
-
-From the repository root:
+Publish from the repository root:
 
 ```bash
-git add .
-git commit -m "feral for opencode"
-git push origin main
+git add . && git commit -m "feral for opencode" && git push origin main
 ```
 
-No git installed? Use GitHub's **Add file → Upload files** and drop the repository folder into the web UI.
+No git installed? Use GitHub **Add file / Upload files** and drop the repository folder into the web UI.
+
+</details>
 
 ## License
 
 MIT. See `LICENSE`.
+
+Roadmap and review synthesis: [PLAN.md](./PLAN.md). Command manual: [docs/COMMANDS.md](./docs/COMMANDS.md). Prompt research: [docs/PROMPT_RESEARCH.md](./docs/PROMPT_RESEARCH.md) and [docs/PROMPT_FINDINGS.md](./docs/PROMPT_FINDINGS.md).
