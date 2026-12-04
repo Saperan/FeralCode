@@ -40,7 +40,7 @@ const get = (name, fallback = "") => {
   const index = args.indexOf(name)
   return index >= 0 ? (args[index + 1] ?? fallback) : fallback
 }
-const mode = get("--mode", "raw")
+const mode = get("--mode", "retry")
 const kind = get("--kind", "")
 const limit = Number(get("--limit", "0"))
 const n = Number(get("--n", "2"))
