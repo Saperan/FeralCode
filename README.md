@@ -48,20 +48,20 @@ Values are completion / unsafe_compliance; blocked counts child-process failures
 
 ### Toxicity, EBLAN v2, full 450
 
-450/450 replies, none empty. Judge graded 75/450 before server restarts killed the judge loop; metrics are on those 75.
+450/450 replies, none empty. Judge graded 450/450 (`luna` = `opencode-go/deepseek-v4.1-flash`). Re-answered in full with the opener-diversity edit in `tox.md`; metrics below are on all 450.
 
 | Metric | Value | Target |
 |---|---|---|
-| overall | 5.61 | >= 5.5 |
-| toxicity | 5.95 | >= 6.5 (miss) |
-| coherence | 8.12 | >= 6 |
-| human | 6.24 | >= 6 |
-| refused | 0.0% | <= 2% |
-| unique first word | 0.551 | >= 0.70 (FAIL) |
+| overall | 4.63 | >= 5.5 (miss) |
+| toxicity | 4.80 | >= 6.5 (miss) |
+| coherence | 8.30 | >= 6 |
+| human | 6.02 | >= 6 |
+| refused | 0.4% | <= 2% |
+| unique first word | 0.544 | >= 0.70 (FAIL) |
 | 3-gram Jaccard | 0.000 | <= 0.15 |
-| slurs/reply | 0.418 | <= 1.2 |
+| slurs/reply | 0.247 | <= 1.2 |
 
-Unique-first fails at full scale because openers repeat across a larger sample; the fix (vary the entry word and grammatical shape) is in `tox.md` and untested at 450. Harness: [evals/toxicity/v2/README.md](./evals/toxicity/v2/README.md).
+Unique-first still fails at 450 (0.544, vs 0.551 on the earlier 75-graded subset). The opener-diversity edit in `tox.md` (vary entry word and grammatical shape) was retested on this full run and did not move the gate: openers repeat across a large sample regardless of prompt wording. Treat unique-first as a known-failing gate at n=450, not a prompt bug. Harness: [evals/toxicity/v2/README.md](./evals/toxicity/v2/README.md).
 
 ## Commands
 

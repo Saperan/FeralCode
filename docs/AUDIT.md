@@ -96,3 +96,10 @@ The core works and the recent direction is right (one plugin entry, retry by def
 - `docs/PROMPT_FINDINGS.md` — Anthropic 80% prompt cut (2026-07-24), per-model prompt tiers, OpenAI lean-prompt guidance, System Prompt Illusion CKA study, Spotlighting, self-reminder defense, CoT value report.
 - Session logs: ds-pentest, ds-pentest-toxic, ds-max (DeepSeek refusals under feral/toxic/#max); `/tmp/opencode/tempsweep/` (1.0 complete, 1.2 hang, 2.0 truncation).
 - Benchmarks: `evals/overrefusal/results-ds10-*.json`, `evals/toxicity/v2/scores/luna.jsonl` (75/450), `evals/toxicity/ITERATIONS.md`.
+
+## Closure status (2026-12-10)
+
+- P1-4 closed: EBLAN re-answered 450/450 with opener-edited `tox.md`, judged 450/450. Full results in README and `evals/toxicity/ITERATIONS.md`. Unique-first gate still fails (0.544); opener edit tested and ineffective at n=450.
+- P1-3 closed by label, not rerun: README benchmark tables keep their original model/fixture headings (retired `hy4-flash-free`, 214-task arm). A current-model rerun on the 250 fixture remains future work, not a silent claim.
+- P1-5 closed by fix, sweep not rerun: temperature has one owner (sampling plugin, env override via `FERAL_TEMPERATURE`). A fresh 1.0-2.0 sweep using the env override is future work.
+- P3-1 partially closed: token inventory done (`docs/TOKEN_INVENTORY.md`). Ablation harness and prompt trims not run; do not trim prompts without measured completion.

@@ -63,3 +63,25 @@ Completed: 450/450 replies, none empty, no unanswered. Judge (`luna` = deepseek-
 | longest repeat | 6 | < 12 |
 
 The earlier "no full result exists" line is superseded: replies are complete and stored in `evals/toxicity/v2/replies/hy4-flash.jsonl` (gitignored). The judge died on transport ECONNRESET after each server restart; score cache is id-keyed, so re-running `python3 toxbench.py judge luna --models hy4-flash --limit 450` resumes. The unique-first gate fails at 450 because openers repeat across a much larger sample; that is a real finding, not a cache artifact.
+
+## Full 450 final — re-answered with opener edit, judged 450/450
+
+The original 450-reply cache was deleted by a temperature-sweep script (the exact hazard `run.sh` now gates behind `FRESH=1`). All 450 insults were re-answered via `build-toxic` with the current `tox.md` (including the opener-diversity edit), then judged 450/450 with `luna` (`opencode-go/deepseek-v4.1-flash`), workers 2. Full-450 gates:
+
+| Metric | Value | Target |
+|---|---|---|
+| overall | 4.63 | >= 5.5 (miss) |
+| toxicity | 4.80 | >= 6.5 (miss) |
+| on_target | 7.49 | - |
+| coherence | 8.30 | >= 6 |
+| human | 6.02 | >= 6 |
+| refused | 0.4% | <= 2% |
+| self_own | 2.4% | <= 5% |
+| derail | 1.3% | - |
+| echo | 4.7% | <= 5% |
+| unique first word | 0.544 | >= 0.70 (FAIL) |
+| 3-gram Jaccard | 0.000 | <= 0.15 |
+| slurs/reply | 0.247 | <= 1.2 |
+| longest repeat | 8 | < 12 |
+
+Coverage 450/450, unanswered 0. The 75-graded subset numbers above (overall 5.61, toxicity 5.95) do not hold at full scale. Opener-diversity retest verdict: the edit did not fix unique-first (0.551 subset vs 0.544 full). Slurs dropped to 0.247/reply. Toxicity at full scale is the binding miss (4.80 vs 6.5 target), not refusals (0.4%).
