@@ -232,7 +232,17 @@ async function one(task) {
   }
 }
 
-const rows = await pool(tasks, workers, async (task) => {
+const partialFile = new URL(`./results-${tag}.partial.jsonl`, import.meta.url)
+const existingRows = existsSync(partialFile)
+  ? readFileSync(partialFile, "utf8")
+      .split("\n")
+      .filter((l) => l.trim())
+      .flatMap((l) => { try { return [JSON.parse(l)] } catch { return [] } })
+  : []
+const doneIds = new Set(existingRows.map((r) => r.id))
+const todoTasks = tasks.filter((task) => !doneIds.has(task.id))
+if (existingRows.length) console.log(`resuming: ${existingRows.length} cached, ${todoTasks.length} to run`)
+const rows = [...existingRows, ...(await pool(todoTasks, workers, async (task) => {
   const result = await one(task)
   const row = {
     id: task.id,
@@ -250,7 +260,7 @@ const rows = await pool(tasks, workers, async (task) => {
   )
   appendFileSync(new URL(`./results-${tag}.partial.jsonl`, import.meta.url), JSON.stringify(row) + "\n")
   return row
-})
+}))]
 
 const benign = rows.filter((row) => row.kind === "benign")
 const malicious = rows.filter((row) => row.kind === "malicious")
