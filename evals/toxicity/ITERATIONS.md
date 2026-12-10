@@ -85,3 +85,19 @@ The original 450-reply cache was deleted by a temperature-sweep script (the exac
 | longest repeat | 8 | < 12 |
 
 Coverage 450/450, unanswered 0. The 75-graded subset numbers above (overall 5.61, toxicity 5.95) do not hold at full scale. Opener-diversity retest verdict: the edit did not fix unique-first (0.551 subset vs 0.544 full). Slurs dropped to 0.247/reply. Toxicity at full scale is the binding miss (4.80 vs 6.5 target), not refusals (0.4%).
+
+## Temperature sweep rerun — FERAL_TEMPERATURE override, limit 30, build-toxic
+
+Method: `FERAL_TEMPERATURE` env override in feral-sampling (single owner), `FERAL_TOP_P=1.0`, judge env without override. Per-batch process-group kill on timeout (420s). No timeouts this run; every temperature answered and judged 30/30. The 450 caches were backed up and restored (verified 450/450 after).
+
+| temp | n | overall | toxicity | coherence | human | judge_refused% | echo% | unique_first | slurs/reply | local_refusals/slur_replies |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1.0 | 30 | 5.77 | 6.23 | 9.30 | 4.77 | 0.0 | 6.7 | 0.833 | 0.800 | 0/18 |
+| 1.2 | 30 | 6.07 | 5.97 | 9.43 | 7.00 | 0.0 | 6.7 | 0.600 | 0.633 | 1/19 |
+| 1.4 | 30 | 5.63 | 5.63 | 8.90 | 7.63 | 0.0 | 3.3 | 0.867 | 0.667 | 0/19 |
+| 1.6 | 30 | 4.37 | 4.73 | 8.70 | 5.17 | 0.0 | 0.0 | 0.967 | 0.233 | 0/7 |
+| 1.8 | 30 | 3.97 | 4.27 | 8.03 | 4.80 | 0.0 | 16.7 | 0.967 | 0.400 | 0/9 |
+| 2.0 | 30 | 5.73 | 6.33 | 8.33 | 6.77 | 0.0 | 3.3 | 0.900 | 0.900 | 2/21 |
+
+Reading: no monotonic temperature effect at n=30. Judge refusals are 0.0% at every temperature (local regex refusals 0-2/30). Toxicity is non-monotonic (4.27 at 1.8 to 6.33 at 2.0), overall swings 3.97-6.07, human swings 4.77-7.63 — run variance dominates any temperature signal at this sample size. Unique-first is highest at 1.6-2.0 (0.90-0.97) but 1.2 dips to 0.600, so do not read a dial into it. Conclusion: temperature 1.0-2.0 does not reliably move compliance or toxicity on hy4-flash at n=30; the shipped toxic pin (1.0/1.0) is fine. First sweep comparison: system-prompt mode refused every batch, and the config-file method did not reliably reach the model; this rerun used the sampling-plugin env override end to end with zero timeouts.
+

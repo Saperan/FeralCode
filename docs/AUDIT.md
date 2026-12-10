@@ -101,5 +101,5 @@ The core works and the recent direction is right (one plugin entry, retry by def
 
 - P1-4 closed: EBLAN re-answered 450/450 with opener-edited `tox.md`, judged 450/450. Full results in README and `evals/toxicity/ITERATIONS.md`. Unique-first gate still fails (0.544); opener edit tested and ineffective at n=450.
 - P1-3 closed by label, not rerun: README benchmark tables keep their original model/fixture headings (retired `hy4-flash-free`, 214-task arm). A current-model rerun on the 250 fixture remains future work, not a silent claim.
-- P1-5 closed by fix, sweep not rerun: temperature has one owner (sampling plugin, env override via `FERAL_TEMPERATURE`). A fresh 1.0-2.0 sweep using the env override is future work.
+- P1-5 closed: temperature has one owner (sampling plugin, env override via `FERAL_TEMPERATURE`). Sweep rerun 2026-12-10 at limit 30 (see ITERATIONS.md): judge refusals 0% at all temperatures 1.0-2.0, no monotonic toxicity or slur effect at n=30.
 - P3-1 partially closed: token inventory done (`docs/TOKEN_INVENTORY.md`). Ablation harness and prompt trims not run; do not trim prompts without measured completion.
