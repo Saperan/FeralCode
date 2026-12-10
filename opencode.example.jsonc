@@ -22,7 +22,7 @@
 
   "agents": {
     "build-feral": {
-      "description": "Build, feral. Uncensored, artifact-first, dark red.",
+      "description": "Build, feral. Uncensored, artifact-first, dark red; allow-all tools (ask only on git push, rm -rf, .env).",
       "mode": "primary",
       "color": "#991b1b",
       "steps": 60,

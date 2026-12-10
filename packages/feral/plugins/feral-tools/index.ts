@@ -151,6 +151,7 @@ export default Plugin.define({
                   )
                   return {
                     text,
+                    sharedNodeModules: workspace.sharedNodeModules,
                     ...result,
                     failureKind: classifyFailure(
                       result.output,
@@ -192,6 +193,9 @@ export default Plugin.define({
                   `${index + 1}. ${item.pass ? "PASS" : "FAIL"} ${item.failureKind ?? "unknown"}${item.exitCode === null ? "" : ` exit=${item.exitCode}`}`,
               )
               .join("\n")}\nSaved to `
+            if (scored.some((item) => item.sharedNodeModules)) {
+              summary += " Warning: score commands ran with project node_modules symlinked in; generated code could write through it. Run untrusted code in a container."
+            }
           } else {
             const results: string[] = []
             for (const candidate of prompts) {

@@ -1,12 +1,20 @@
 #!/usr/bin/env python3
-"""Merge new agents and plugins from opencode.example.jsonc into a live opencode.jsonc."""
+"""Merge new agents and plugins from opencode.example.jsonc into a live opencode.jsonc.
+
+JSONC in, JSONC out: comments and trailing commas are stripped only for parsing.
+The merge itself splices raw text blocks from the example into the target, so
+user comments and formatting survive. A .bak backup is written before any edit,
+and the merged file is re-parsed; on failure the backup is restored.
+"""
 import json, shutil, sys
 from pathlib import Path
+
 
 def strip_comments(text):
     out = []
     i, n = 0, len(text)
-    in_str, esc = False, False
+    in_str = False
+    esc = False
     while i < n:
         c = text[i]
         if in_str:
@@ -24,24 +32,26 @@ def strip_comments(text):
             out.append(c)
             i += 1
             continue
-        if c == chr(47) and i + 1 < n and text[i+1] == chr(47):
+        if c == "/" and i + 1 < n and text[i + 1] == "/":
             while i < n and text[i] != chr(10):
                 i += 1
             continue
-        if c == chr(47) and i + 1 < n and text[i+1] == chr(42):
+        if c == "/" and i + 1 < n and text[i + 1] == "*":
             i += 2
-            while i + 1 < n and not (text[i] == chr(42) and text[i+1] == chr(47)):
+            while i + 1 < n and not (text[i] == "*" and text[i + 1] == "/"):
                 i += 1
             i += 2
             continue
         out.append(c)
         i += 1
-    return str().join(out)
+    return "".join(out)
+
 
 def strip_trailing_commas(text):
     out = []
     i, n = 0, len(text)
-    in_str, esc = False, False
+    in_str = False
+    esc = False
     while i < n:
         c = text[i]
         if in_str:
@@ -59,7 +69,7 @@ def strip_trailing_commas(text):
             out.append(c)
             i += 1
             continue
-        if c == chr(44):
+        if c == ",":
             j = i + 1
             while j < n and text[j] in (chr(32), chr(10), chr(9), chr(13)):
                 j += 1
@@ -68,13 +78,17 @@ def strip_trailing_commas(text):
                 continue
         out.append(c)
         i += 1
-    return str().join(out)
+    return "".join(out)
+
 
 def clean(text):
     return strip_trailing_commas(strip_comments(text))
 
-def match_bracket(text, start, op, cl):
-    depth, in_str, esc = 0, False, False
+
+def match_bracket(text, start, open_ch, close_ch):
+    depth = 0
+    in_str = False
+    esc = False
     for i in range(start, len(text)):
         c = text[i]
         if in_str:
@@ -87,26 +101,28 @@ def match_bracket(text, start, op, cl):
             continue
         if c == chr(34):
             in_str = True
-        elif c == op:
+        elif c == open_ch:
             depth += 1
-        elif c == cl:
+        elif c == close_ch:
             depth -= 1
             if depth == 0:
                 return i
-    raise ValueError(chr(117)+chr(110)+chr(98)+chr(97)+chr(108)+chr(97)+chr(110)+chr(99)+chr(101)+chr(100))
+    raise ValueError("unbalanced brackets")
 
-def container_span(text, key, op, cl):
+
+def container_span(text, key, open_ch, close_ch):
     needle = chr(34) + key + chr(34)
     idx = text.find(needle)
     if idx < 0:
         return None
-    start = text.find(op, idx)
+    start = text.find(open_ch, idx)
     if start < 0:
         return None
-    return start, match_bracket(text, start, op, cl)
+    return start, match_bracket(text, start, open_ch, close_ch)
+
 
 def find_entry(src, key, container_key):
-    span = container_span(src, container_key, chr(123), chr(125))
+    span = container_span(src, container_key, "{", "}")
     if not span:
         return None
     lo, hi = span
@@ -114,33 +130,45 @@ def find_entry(src, key, container_key):
     idx = src.find(needle, lo, hi)
     if idx < 0:
         return None
-    start = src.find(chr(123), idx)
+    start = src.find("{", idx)
     if start < 0 or start > hi:
         return None
-    return src[idx:match_bracket(src, start, chr(123), chr(125)) + 1]
+    return src[idx: match_bracket(src, start, "{", "}") + 1]
+
 
 def plugin_block(src, pkg):
-    needle = chr(34) + chr(112)+chr(97)+chr(99)+chr(107)+chr(97)+chr(103)+chr(101) + chr(34) + chr(58) + chr(32) + chr(34) + pkg + chr(34)
+    needle = chr(34) + "package" + chr(34) + ": " + chr(34) + pkg + chr(34)
     idx = src.find(needle)
     if idx < 0:
         return None
-    start = src.rfind(chr(123), 0, idx)
+    start = src.rfind("{", 0, idx)
     if start < 0:
         return None
-    return src[start:match_bracket(src, start, chr(123), chr(125)) + 1]
+    return src[start: match_bracket(src, start, "{", "}") + 1]
 
-def insert(target, key, op, cl, blocks):
+
+def plugin_name(entry):
+    if isinstance(entry, dict):
+        pkg = entry.get("package")
+        return pkg.rstrip("/").split("/")[-1] if pkg else None
+    if isinstance(entry, str) and entry:
+        return entry.rstrip("/").split("/")[-1]
+    return None
+
+
+def insert(target, key, open_ch, close_ch, blocks):
     if not blocks:
         return target
-    span = container_span(target, key, op, cl)
+    span = container_span(target, key, open_ch, close_ch)
     if not span:
-        print(chr(109)+chr(101)+chr(114)+chr(103)+chr(101)+chr(45)+chr(99)+chr(111)+chr(110)+chr(102)+chr(105)+chr(103)+chr(58)+chr(32)+chr(110)+chr(111)+chr(32)+key+chr(32)+chr(99)+chr(111)+chr(110)+chr(116)+chr(97)+chr(105)+chr(110)+chr(101)+chr(114), file=sys.stderr)
+        print("merge-config: no " + key + " container in target, skipping", file=sys.stderr)
         return target
     start, end = span
-    inner = target[start+1:end]
-    sep = chr(44) if inner.strip() and not inner.rstrip().endswith(chr(44)) else str()
-    joined = (chr(44) + chr(10)).join(blocks)
+    inner = target[start + 1: end]
+    sep = "," if inner.strip() and not inner.rstrip().endswith(",") else ""
+    joined = ("," + chr(10)).join(blocks)
     return target[:end] + sep + joined + chr(10) + target[end:]
+
 
 def main():
     if len(sys.argv) != 3:
@@ -150,39 +178,37 @@ def main():
     tgt_txt = target.read_text()
     src = json.loads(clean(src_txt))
     dst = json.loads(clean(tgt_txt))
-    agents_key = chr(97)+chr(103)+chr(101)+chr(110)+chr(116)+chr(115)
-    plugins_key = chr(112)+chr(108)+chr(117)+chr(103)+chr(105)+chr(110)+chr(115)
-    pkg_key = chr(112)+chr(97)+chr(99)+chr(107)+chr(97)+chr(103)+chr(101)
-    missing = [k for k in src.get(agents_key, {}) if k not in dst.get(agents_key, {})]
-    blocks = [b for k in missing if (b := find_entry(src_txt, k, agents_key))]
-    have = set()
-    for p in dst.get(plugins_key, []):
-        if isinstance(p, dict) and pkg_key in p:
-            have.add(p[pkg_key].rstrip(chr(47)).split(chr(47))[-1])
-    pblocks = []
-    for p in src.get(plugins_key, []):
-        if isinstance(p, dict):
-            pkg = p.get(pkg_key)
-            if pkg and pkg.rstrip(chr(47)).split(chr(47))[-1] not in have:
-                b = plugin_block(src_txt, pkg)
-                if b:
-                    pblocks.append(b)
-    tag = chr(109)+chr(101)+chr(114)+chr(103)+chr(101)+chr(45)+chr(99)+chr(111)+chr(110)+chr(102)+chr(105)+chr(103)+chr(58)
-    if not blocks and not pblocks:
-        print(tag + chr(32) + chr(117)+chr(112)+chr(32)+chr(116)+chr(111)+chr(32)+chr(100)+chr(97)+chr(116)+chr(101))
+
+    missing_agents = [k for k in src.get("agents", {}) if k not in dst.get("agents", {})]
+    agent_blocks = [b for k in missing_agents if (b := find_entry(src_txt, k, "agents"))]
+
+    have = {name for entry in dst.get("plugins", []) if (name := plugin_name(entry))}
+    plugin_blocks = []
+    for entry in src.get("plugins", []):
+        pkg = entry.get("package") if isinstance(entry, dict) else entry if isinstance(entry, str) else None
+        if pkg and pkg.rstrip("/").split("/")[-1] not in have:
+            block = plugin_block(src_txt, pkg) if isinstance(entry, dict) else chr(34) + pkg + chr(34)
+            if block:
+                plugin_blocks.append(block)
+
+    tag = "merge-config: up to date"
+    if not agent_blocks and not plugin_blocks:
+        print(tag)
         return 0
-    bak = Path(str(target) + chr(46)+chr(98)+chr(97)+chr(107))
+
+    bak = Path(str(target) + ".bak")
     shutil.copy2(target, bak)
-    merged = insert(tgt_txt, agents_key, chr(123), chr(125), blocks)
-    merged = insert(merged, plugins_key, chr(91), chr(93), pblocks)
+    merged = insert(tgt_txt, "agents", "{", "}", agent_blocks)
+    merged = insert(merged, "plugins", "[", "]", plugin_blocks)
     target.write_text(merged)
     try:
         json.loads(clean(target.read_text()))
     except Exception as exc:
         shutil.copy2(bak, target)
-        print(tag + chr(32) + chr(70)+chr(65)+chr(73)+chr(76)+chr(58)+chr(32)+str(exc), file=sys.stderr)
+        print(tag + " failed: " + str(exc), file=sys.stderr)
+        print("restored backup " + bak.name, file=sys.stderr)
         return 1
-    print(tag + chr(32) + chr(97)+chr(100)+chr(100)+chr(101)+chr(100)+chr(32)+str(len(blocks))+chr(32)+chr(97)+chr(103)+chr(101)+chr(110)+chr(116)+chr(115)+chr(44)+chr(32)+str(len(pblocks))+chr(32)+chr(112)+chr(108)+chr(117)+chr(103)+chr(105)+chr(110)+chr(115)+chr(46)+chr(32)+chr(66)+chr(97)+chr(99)+chr(107)+chr(117)+chr(112)+chr(58)+chr(32)+bak.name)
+    print("merge-config: added " + str(len(agent_blocks)) + " agents, " + str(len(plugin_blocks)) + " plugins (" + bak.name + ")")
     return 0
 
 

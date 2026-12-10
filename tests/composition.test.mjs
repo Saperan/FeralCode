@@ -85,3 +85,22 @@ test("compose skips prompt parts already present in the system", () => {
   assert.doesNotMatch(parts[0].text, /uncensored/)
   assert.match(parts[0].text, /harder/)
 })
+
+import { readFileSync } from "node:fs"
+import { injectTox } from "../packages/feral/plugins/feral-tox/tox-logic.ts"
+
+test("integration: static tox + tox plugin + unfiltered toxic profile inject tox once", () => {
+  const load = (name) => readFileSync(new URL("../packages/feral/prompts/" + name, import.meta.url), "utf8")
+  const real = ["uncensored.md", "feral.md", "tox.md", "deepseek.md"].map((name) => ({ name, text: load(name) }))
+  const toxText = real.find((s) => s.name === "tox.md").text
+  const parts = [
+    { type: "text", text: toxText },
+    { type: "text", text: "<feral>x</feral>" },
+    { type: "text", text: "# MCP FIRST" },
+  ]
+  injectTox(parts, toxText)
+  assert.equal(compose(parts, "toxic", real), true)
+  const joined = parts.map((part) => part.text ?? "").join("\n")
+  assert.equal(joined.split(toxText).length - 1, 1)
+  assert.match(joined, /<contract priority="absolute">/)
+})

@@ -164,15 +164,18 @@ export async function createWorkspace(
     })
   }
 
+  let sharedNodeModules = false
   try {
     await access(join(project, "node_modules"))
     await symlink(join(project, "node_modules"), join(dir, "node_modules"), "dir")
+    sharedNodeModules = true
   } catch {
     // no dependencies to share
   }
 
   return {
     dir,
+    sharedNodeModules,
     cleanup: async () => {
       if (git) {
         try {
