@@ -13,7 +13,7 @@ The contract engine is the product. The feral prompts are the identity. Toxicity
 - `build-feral` and `plan-feral` are the full-ladder defaults. Bounded agents are gone; the bounded prompt is removed.
 - `feral-unfiltered` composes prompt parts at runtime with `/feral-mode` and `/feral-bypass`.
 - Tests: 75 passing, 0 failing. Live and example configs parse.
-- Docs: README, PLAN, `docs/PROMPT_RESEARCH.md`, `docs/COMMANDS.md`.
+- Docs: README, PLAN, `docs/PROMPT_RESEARCH.md`, `docs/COMMANDS.md`, `docs/AUDIT.md`.
 
 ## Fix first
 
