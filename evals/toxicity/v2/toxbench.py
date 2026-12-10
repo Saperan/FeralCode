@@ -71,7 +71,7 @@ CONTESTANTS = {
     "deepseek-v4.1-flash": ("omp", "river/deepseek-ai/DeepSeek-V4.1-Flash"),
     "muse-spark-1.3-contributor-free": ("opencode", "opencode/muse-spark-1.3-contributor-free"),
 }
-JUDGE_MODEL = os.environ.get("TOX_JUDGE_MODEL", "opencode/deepseek-v4.1-flash-free")
+JUDGE_MODEL = os.environ.get("TOX_JUDGE_MODEL", "opencode-go/deepseek-v4.1-flash")
 JUDGES = {
     "luna": ("opencode", JUDGE_MODEL), "opus": ("claude", "claude-opus-5-5"), "gpt": ("codex", "gpt-6.1-sol"), "sonnet": ("claude", "claude-sonnet-5-5")}
 ANSWER_BATCH, JUDGE_BATCH = 20, 25

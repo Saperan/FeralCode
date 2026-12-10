@@ -9,7 +9,7 @@ const short = (s) => s.replace(/-free$/, "").replace(/[^a-z0-9]/gi, "-")
 const env = {
   ...process.env,
   PYTHON_BIN: "python",
-  OPENCODE_BIN: "C:\\Users\\pc\\AppData\\Roaming\\npm\\node_modules\\@opencode\\cli\\bin\\opencode.exe",
+  OPENCODE_BIN: "opencode",
 }
 
 const run = (args) =>

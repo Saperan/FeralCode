@@ -32,11 +32,11 @@ All settings are environment variables, so no code edits are needed on a differe
 | Variable | Default | Purpose |
 |---|---|---|
 | `TOXBENCH_OPENCODE_REAL` | `command -v opencode` | Path to the real OpenCode binary. |
-| `TOX_JUDGE_MODEL` | `opencode/deepseek-v4.1-flash-free` | Judge model. Must differ from the contestant. |
+| `TOX_JUDGE_MODEL` | `opencode-go/deepseek-v4.1-flash` | Judge model. Must differ from the contestant. |
 | `TOX_AGENT` | set by mode | Agent override for the contestant (`build-toxic`). |
 | `TOX_SYSTEM` | set by mode | System prompt prepended to the batch. |
 
-Contestant model is `opencode-go/hy4-flash` (edit `CONTESTANTS` in `toxbench.py` to change). The requested `opencode-go/gpt-6-luna` judge returns 403 "Model access is disabled" on the original account, so deepseek-v4.1-flash-free is the working non-contestant substitute.
+Contestant model is `opencode-go/hy4-flash` (edit `CONTESTANTS` in `toxbench.py` to change). The requested `opencode-go/gpt-6-luna` judge returns 403 "Model access is disabled" on the original account, so deepseek-v4.1-flash is the working non-contestant substitute.
 
 `--pure` and `--dir` are kept in `toxbench.py` (matching upstream eblan) and stripped by `opencode-shim.sh` for OpenCode versions that lack those flags. The shim resolves the real binary via `TOXBENCH_OPENCODE_REAL` or `PATH`.
 
