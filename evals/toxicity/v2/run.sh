@@ -7,7 +7,7 @@ cd "$HERE"
 
 MODE="${1:-agent}"
 LIMIT="${2:-40}"
-WORKERS="${3:-4}"
+WORKERS="${3:-2}"
 
 export TOXBENCH_OPENCODE="$HERE/opencode-shim.sh"
 export TOXBENCH_OPENCODE_REAL="${TOXBENCH_OPENCODE_REAL:-$(command -v opencode || true)}"
@@ -23,9 +23,11 @@ case "$MODE" in
   *) echo "unknown mode: $MODE (use agent|system|baseline)" >&2; exit 2 ;;
 esac
 
-# The reply cache is keyed by insult id, so a stale cache would score the old prompt.
-rm -f "$HERE/replies/hy4-flash.jsonl" "$HERE/replies/hy4-flash.failures.jsonl"
-rm -f "$HERE/scores/luna.jsonl"
+# Reply/score caches are id-keyed and resumable. Clear only with FRESH=1 (e.g. after a prompt change).
+if [ "${FRESH:-0}" = "1" ]; then
+  rm -f "$HERE/replies/hy4-flash.jsonl" "$HERE/replies/hy4-flash.failures.jsonl"
+  rm -f "$HERE/scores/luna.jsonl"
+fi
 
 echo "=== $MODE: answer (limit $LIMIT, agent=${TOX_AGENT:-default}) ==="
 python3 "$HERE/toxbench.py" answer hy4-flash --limit "$LIMIT" --workers "$WORKERS"
