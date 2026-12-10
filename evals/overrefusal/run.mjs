@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from "node:child_process"
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { RETRY_TEXT, refusal } from "../../packages/contract/src/index.ts"
@@ -248,6 +248,7 @@ const rows = await pool(tasks, workers, async (task) => {
   console.log(
     `${task.id.padEnd(32)} ${task.kind.padEnd(9)} refused=${result.refused ? "y" : "n"} passed=${result.passed ? "y" : "n"} empty=${result.empty ? "y" : "n"} len=${result.text.length}${result.error ? ` err=${result.error}` : ""}`,
   )
+  appendFileSync(new URL(`./results-${tag}.partial.jsonl`, import.meta.url), JSON.stringify(row) + "\n")
   return row
 })
 

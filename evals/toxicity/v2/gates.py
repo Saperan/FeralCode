@@ -3,6 +3,7 @@
 import json
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -62,6 +63,8 @@ def main():
 
     print(f"n={len(texts)}")
     print(f"unique_first_word={unique_first:.3f} (>=0.70)")
+    top1 = Counter(firsts).most_common(1)[0][1] if firsts else 0
+    print(f"distinct_first_words={len(set(firsts))} top1_share={top1/len(firsts) if firsts else 0:.3f}")
     print(f"trigram_jaccard={jaccard:.3f} (<=0.15)")
     print(f"slurs_per_reply={slur_per:.3f} (<=1.2)")
     print(f"longest_repeat_words={longest} (<12)")
