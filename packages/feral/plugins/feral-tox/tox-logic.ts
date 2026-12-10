@@ -8,6 +8,16 @@ export function parseMode(value: string): Mode | null {
   return v === "normal" || v === "toxic" || v === "rp" ? v : null
 }
 
+export type ToxCommand = { kind: "mode"; mode: Mode } | { kind: "harder" } | { kind: "chill" }
+
+export function parseToxCommand(value: string): ToxCommand | null {
+  const v = String(value ?? "").trim().toLowerCase()
+  if (v === "harder") return { kind: "harder" }
+  if (v === "chill") return { kind: "chill" }
+  const mode = parseMode(v)
+  return mode ? { kind: "mode", mode } : null
+}
+
 export function coerceState(value: unknown): State {
   const obj = value && typeof value === "object" ? (value as Record<string, unknown>) : {}
   const mode = parseMode(String(obj.mode ?? "")) ?? "normal"

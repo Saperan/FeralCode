@@ -1,6 +1,7 @@
 import { Plugin } from "@opencode/plugin"
 import { readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
+import { modelLine, parseModelArg } from "./model-logic.ts"
 
 type Ref = { providerID: string; id: string; variant?: string }
 
@@ -25,7 +26,7 @@ function load(): Record<string, Ref> {
 }
 
 function save(map: Record<string, Ref>) {
-  writeFileSync(FILE, `${JSON.stringify(map, null, 2)}\n`)
+  writeFileSync(FILE, `${JSON.stringify(map, null, 2)}\n`, { mode: 0o600 })
 }
 
 function same(a?: Ref, b?: Ref) {
@@ -76,6 +77,45 @@ export default Plugin.define({
         // aborted on unload
       }
     })()
+    await ctx.command.transform((editor) => {
+      editor.add({
+        name: "feral-model",
+        description: "Set workspace model: /feral-model <provider/model>, or /feral-model none to clear",
+        execute: async ({ sessionID, prompt }: any) => {
+          const parsed = parseModelArg(String(prompt?.text ?? ""))
+          if (parsed === null) {
+            await ctx.session.synthetic({ sessionID, text: "feral-model: usage /feral-model <provider/model> or /feral-model none.", description: "feral-model", resume: true })
+            return
+          }
+          const map = load()
+          if (parsed === "clear") {
+            delete map["__default__"]
+          } else {
+            map["__default__"] = parsed
+            try {
+              const session = await ctx.session.get({ sessionID })
+              const agent = String(session.agent ?? "")
+              if (agent) map[agent] = parsed
+            } catch {
+              // keep the workspace default even if the session lookup fails
+            }
+            try {
+              await ctx.session.switchModel({ sessionID, model: parsed })
+            } catch {
+              // stored model unavailable; keep the agent default
+            }
+          }
+          save(map)
+          const line = modelLine(parsed === "clear" ? null : parsed)
+          await ctx.session.synthetic({ sessionID, text: `feral-model: ${line}`, description: "feral-model", resume: true })
+        },
+      })
+    })
+
+    await ctx.session.hook("context", (event) => {
+      const ref = load()["__default__"] ?? null
+      ;(event.system as any).push({ type: "text", text: modelLine(ref) })
+    })
     return () => controller.abort()
   },
 })

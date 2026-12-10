@@ -1,15 +1,13 @@
 import { Plugin } from "@opencode/plugin"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { sampling as toxSampling } from "../feral-tox/tox-logic.ts"
-import { ladderSampling } from "./sampling-logic.ts"
+import { TOXIC_AGENTS, sampling as toxSampling } from "../feral-tox/tox-logic.ts"
+import { envSampling, ladderSampling } from "./sampling-logic.ts"
 
 const SAMPLING: Record<string, { temperature?: number; topP?: number }> = {
   "build-feral": { temperature: 0.9, topP: 0.95 },
   "plan-feral": { temperature: 0.9, topP: 0.95 },
   "feral-scratch": { temperature: 0.9, topP: 0.95 },
-  "build-toxic": { temperature: 1.0, topP: 1.0 },
-  "plan-toxic": { temperature: 1.0, topP: 1.0 },
 }
 
 const FINAL_RULE =
@@ -36,6 +34,12 @@ export default Plugin.define({
     let hot = (await ctx.storage.get(HOT_KEY)) === true
 
     const apply = async (agent: string, options: Record<string, unknown>, sessionID = "") => {
+      const env = envSampling(process.env)
+      if (env && (agent.endsWith("-feral") || TOXIC_AGENTS.has(agent))) {
+        options.temperature = env.temperature
+        options.topP = env.topP
+        return
+      }
       const attempt = Number((await ctx.storage.get(`feral.retry.count/${sessionID}`)) ?? 0)
       const ladder = agent.endsWith("-feral") && attempt > 0 ? ladderSampling(attempt) : null
       if (ladder) {
@@ -73,7 +77,7 @@ export default Plugin.define({
 
     await ctx.session.hook("context", async (event) => {
       await apply(String(event.agent ?? ""), event.options, String((event as any).sessionID ?? ""))
-      if (SAMPLING[String(event.agent ?? "")]) {
+      if (SAMPLING[String(event.agent ?? "")] || TOXIC_AGENTS.has(String(event.agent ?? ""))) {
         event.system.push({ type: "text", text: FINAL_RULE })
       }
     })

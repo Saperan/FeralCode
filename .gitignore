@@ -20,3 +20,4 @@ evals/overrefusal/results-*.json
 /*.py
 !merge-config.py
 __pycache__/
+evals/toxicity/v2/gates-temp-*.txt

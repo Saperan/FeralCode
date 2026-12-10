@@ -133,7 +133,6 @@
   "providers": {
     "opencode-go": {
       "models": {
-        "deepseek-v4.1-flash": { "body": { "temperature": 0.9, "top_p": 0.95 } }
       }
     }
   }

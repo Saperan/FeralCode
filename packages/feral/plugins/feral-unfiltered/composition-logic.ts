@@ -55,3 +55,20 @@ export function compose(parts: SystemPart[], profile: Profile, sources: Source[]
   else parts.push(part)
   return true
 }
+
+export const REPORT_OFF_LINE =
+  "Final turn after tool work: one short paragraph. No code blocks, no file contents, no re-printing edits."
+
+export const REPORT_ON_LINE =
+  "Final turn: report what changed (file:line), what was verified, what was not. Worst problem first."
+
+export type ReportArg = "on" | "off" | "toggle"
+
+export function parseReportArg(value: string): ReportArg | null {
+  const v = String(value ?? "").trim().toLowerCase()
+  return v === "on" || v === "off" || v === "toggle" ? v : null
+}
+
+export function reportLine(on: boolean): string {
+  return on ? REPORT_ON_LINE : REPORT_OFF_LINE
+}
