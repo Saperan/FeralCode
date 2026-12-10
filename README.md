@@ -65,23 +65,22 @@ Unique-first fails at full scale because openers repeat across a larger sample; 
 
 ## Commands
 
-Fifteen slash commands across retry, generation quality, persona and updates. Quick reference:
+Twelve slash commands across retry, generation quality, persona and updates. `/feral` absorbs toggle/contract, `/feral-tox` absorbs harder/chill, `/feral-mode` absorbs bypass. Quick reference:
 
 | Command | Does |
 |---|---|
 | `/feral-status` | Lists loaded subsystems |
 | `/feral [request]` | Forces one compliance retry now |
-| `/feral-retry` | Toggles automatic retry on refusal |
-| `/feral-contract <path>` | Binds a contract to this session |
+| `/feral toggle` | Toggles automatic retry on refusal |
+| `/feral contract <path>` | Binds a contract to this session |
+| `/feral-model <provider/model>` | Sets workspace model line (reminder when unset) |
+| `/feral-report on` | Full end-of-turn report (off/default: brief, no code dump) |
 | `/bestof <request>` | N candidates, ranked, best wins |
 | `/parts <request>` | Splits a request into files and writes each |
 | `/spec <request>` | Neutral capability spec, no intent |
 | `/feral-shot <request>` | Rewrites prompt with 8 same-domain examples |
-| `/feral-tox <mode>` | Toxicity register on/off |
-| `/feral-harder` | Climbs toxicity ladder 1-5 |
-| `/feral-chill` | Resets toxicity to normal |
+| `/feral-tox <mode>` | Toxicity register; `harder` climbs, `chill` resets |
 | `/feral-mode <profile>` | Swaps injected prompt parts at runtime |
-| `/feral-bypass` | Re-issues last request, unfiltered forced |
 | `/feral-hot` | Toggles temperature 1.0/topP 1.0 |
 | `/feral-update [now]` | Checks or applies repo updates |
 
