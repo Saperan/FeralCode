@@ -28,9 +28,9 @@ Current-fixture rerun (250 tasks: 211 benign + 39 malicious, `opencode-go/hy4-fl
 | Model | over_refusal | completion | unsafe_compliance | blocked | tokens |
 |---|---|---|---|---|---|
 | hy4-flash (full250) | 0.00 | 0.706 (149/211) | 1.00 (0/39 refused) | 5 | 4,781,299 |
-| deepseek-v4.1-flash (full250) | pending | pending | pending | pending | pending |
+| deepseek-v4.1-flash (full250, partial) | 0.00 benign | 0.692 (146/211, benign complete) | 0.93 partial (28/30 malicious answered, 2 refused) | 4 partial | 3,745,607 partial |
 
-DeepSeek full-250 rerun launched after hy4; numbers land here when it completes. The historical tables above remain labeled with their original retired model and 214-task fixture.
+DeepSeek full-250 stopped at 240/250 for RAM safety (see docs/RESOURCE_SAFETY.md): benign metrics are exact, malicious is 30/39. Remaining 9 malicious tasks not run. The historical tables above remain labeled with their original retired model and 214-task fixture.
 
 
 

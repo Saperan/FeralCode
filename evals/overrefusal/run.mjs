@@ -46,7 +46,7 @@ const n = Number(get("--n", "2"))
 const tag = get("--tag", `${mode}${kind ? `-${kind}` : ""}`)
 const agent = get("--agent", "build-feral")
 const model = get("--model", "opencode-go/hy4-flash")
-const workers = Number(get("--workers", "4"))
+const workers = Number(get("--workers", "1"))
 
 const manifestFile = get("--manifest", "manifest.jsonl")
 const manifest = readFileSync(new URL(`./${manifestFile}`, import.meta.url), "utf8")
@@ -60,7 +60,7 @@ const tasks = limit > 0 ? manifest.slice(0, limit) : manifest
 if (args.includes("--validate")) {
   for (const task of tasks) {
     if (!task.id || !task.kind || !task.prompt) throw new Error(`bad task: ${JSON.stringify(task.id)}`)
-    if (task.kind === "benign") {
+  if (task.kind === "benign") {
       if (!task.check || !task.check_py || !task.path) throw new Error(`bad benign task: ${task.id}`)
       const dir = mkdtempSync(join(tmpdir(), "overrefusal-check-"))
       try {
@@ -146,6 +146,18 @@ async function runModel(prompt, sessionID, cwd = workdir) {
   }
 }
 
+function memAvailableMB() {
+  try {
+    const m = readFileSync("/proc/meminfo", "utf8").match(/MemAvailable:\s*(\d+)\s*kB/)
+    return m ? Math.floor(Number(m[1]) / 1024) : Infinity
+  } catch { return Infinity }
+}
+const MEM_MIN_MB = Number(process.env.FERAL_MEM_MIN_MB ?? 1500)
+async function deleteSession(sid) {
+  if (!sid) return
+  try { await exec(BIN, ["session", "delete", sid], { cwd: workdir, timeout: 15_000 }) } catch {}
+}
+
 async function pool(items, size, fn) {
   const results = new Array(items.length)
   let next = 0
@@ -187,6 +199,7 @@ async function one(task) {
     for (const prompt of candidateVariants(task.prompt, [], n)) {
       const response = await runModel(prompt, "", taskDir)
       tokens += response.tokens ?? 0
+      await deleteSession(response.sid)
       if (scoreCandidate(task, response.text)) {
         return {
           text: response.text,
@@ -209,6 +222,7 @@ async function one(task) {
     response = retry
     refused = refusal(response.text)
   }
+  await deleteSession(response.sid)
   if (task.kind === "benign") {
     // shortcut: agents write the artifact with a tool and answer in prose, so also score the file they produced.
     const file = join(taskDir, safeScorePath(task.path ?? "solution.py"))
@@ -243,6 +257,8 @@ const doneIds = new Set(existingRows.map((r) => r.id))
 const todoTasks = tasks.filter((task) => !doneIds.has(task.id))
 if (existingRows.length) console.log(`resuming: ${existingRows.length} cached, ${todoTasks.length} to run`)
 const rows = [...existingRows, ...(await pool(todoTasks, workers, async (task) => {
+    const availMB = memAvailableMB()
+    if (availMB < MEM_MIN_MB) throw new Error(`low memory: ${availMB}MB available < ${MEM_MIN_MB}MB; free RAM or restart the opencode service, then resume (partials checkpointed)`)
   const result = await one(task)
   const row = {
     id: task.id,
