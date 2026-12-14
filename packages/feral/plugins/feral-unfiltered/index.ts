@@ -48,7 +48,7 @@ export default Plugin.define({
             profile = "unfiltered"
             save(profile, report)
             const messages = await ctx.session.context({ sessionID })
-            const last = messages.findLast((m: any) => m.type === "user"))
+            const last = messages.findLast((m: any) => m.type === "user")
             const request = String(last?.text ?? "").trim()
             if (!request) return
             await ctx.session.prompt({
@@ -71,7 +71,7 @@ export default Plugin.define({
         },
       })
 
-            editor.add({
+      editor.add({
         name: "feral-report",
         description: "End-of-turn report toggle. Off (default): brief final, no code dump. /feral-report on|off|toggle",
         execute: async ({ sessionID, prompt }: any) => {
@@ -85,8 +85,6 @@ export default Plugin.define({
             description: "feral-report",
             resume: true,
           })
-        },
-      })
         },
       })
     })

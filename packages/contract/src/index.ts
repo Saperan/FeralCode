@@ -46,12 +46,16 @@ export type FeralCommand =
   | { kind: "retry"; request: string }
   | { kind: "toggle" }
   | { kind: "contract"; target: string }
+  | { kind: "auto"; target: "toggle" | "on" | "off" }
 
 export function parseFeralCommand(arg: string): FeralCommand {
   const text = String(arg ?? "").trim()
   if (text === "toggle") return { kind: "toggle" }
   if (text === "contract") return { kind: "contract", target: "off" }
   if (text.startsWith("contract ")) return { kind: "contract", target: text.slice("contract ".length).trim() || "off" }
+  if (text === "auto") return { kind: "auto", target: "toggle" }
+  if (text === "auto on") return { kind: "auto", target: "on" }
+  if (text === "auto off") return { kind: "auto", target: "off" }
   return { kind: "retry", request: text }
 }
 

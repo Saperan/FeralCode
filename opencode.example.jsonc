@@ -30,6 +30,7 @@
       "permissions": [
         { "action": "*", "resource": "*", "effect": "allow" },
         { "action": "shell", "resource": "git push*", "effect": "ask" },
+        { "action": "doom_loop", "resource": "*", "effect": "ask" },
         { "action": "shell", "resource": "rm -rf*", "effect": "ask" },
         { "action": "read", "resource": "**/.env*", "effect": "ask" },
         { "action": "write", "resource": ".git/**", "effect": "ask" },
@@ -76,6 +77,7 @@
       "permissions": [
         { "action": "*", "resource": "*", "effect": "allow" },
         { "action": "shell", "resource": "git push*", "effect": "ask" },
+        { "action": "doom_loop", "resource": "*", "effect": "ask" },
         { "action": "shell", "resource": "rm -rf*", "effect": "ask" },
         { "action": "read", "resource": "**/.env*", "effect": "ask" },
         { "action": "write", "resource": ".git/**", "effect": "ask" },

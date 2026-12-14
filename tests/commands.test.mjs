@@ -56,3 +56,10 @@ test("envSampling overrides temperature for experiments", () => {
   assert.equal(envSampling({ FERAL_TEMPERATURE: "2.5" }), null)
   assert.equal(envSampling({ FERAL_TEMPERATURE: "hot" }), null)
 })
+
+test("parseFeralCommand auto verbs", () => {
+  assert.deepEqual(parseFeralCommand("auto"), { kind: "auto", target: "toggle" })
+  assert.deepEqual(parseFeralCommand("auto on"), { kind: "auto", target: "on" })
+  assert.deepEqual(parseFeralCommand("auto off"), { kind: "auto", target: "off" })
+  assert.deepEqual(parseFeralCommand("autoplay the thing"), { kind: "retry", request: "autoplay the thing" })
+})

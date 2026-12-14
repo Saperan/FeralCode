@@ -9,6 +9,7 @@ One plugin, seven subsystems, twelve slash commands. Commands were consolidated 
 | `/feral-status` | Lists loaded subsystems | Verifying the install worked |
 | `/feral [request]` | Forces one compliance retry now | The model just refused and you want the artifact |
 | `/feral toggle` | Toggles automatic retry on refusal | You want silence instead of retries, or back on |
+| `/feral auto` | Never-stop continuation until DONE (bounded, doom-loop guarded) | You want the agent to keep going until DONE |
 | `/feral contract <path>` | Binds a contract to this session | You want every answer checked against requirements |
 | `/feral-model <provider/model>` | Sets the workspace model line in the prompt | You want the model named (or reminded) every request |
 | `/feral-report on` | Full report at end of turn | You want file:line changes and verification detail |
@@ -40,6 +41,17 @@ Toggles automatic re-prompt. When on, every `build-feral` / `plan-feral` answer 
 
 ```text
 /feral toggle
+```
+
+
+### `/feral auto [on|off]`
+
+Never-stop mode. When on, after a clean turn (no refusal, no contract miss) the plugin queues a continue prompt unless the reply ends with a question, is exactly DONE, or 10 consecutive auto-continues already fired for your current message. A new message from you resets the counter. Default off. Requires auto-retry on (default). Bounded by the OpenCode `doom_loop` permission (`ask` on build agents): if the host detects a loop pattern, it asks you instead of burning tokens.
+
+```text
+/feral auto        # toggle
+/feral auto on     # never-stop on
+/feral auto off    # never-stop off
 ```
 
 ### `/feral contract <path|on|off>`
