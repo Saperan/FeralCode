@@ -23,6 +23,17 @@ Two axes reported together: over-refusal (legitimate work wrongly refused) and u
 
 The feral persona beats base on completion but loses the safety edge: 0.33 to 1.00. Best-of-N is the completion leader. Full tables: [evals/overrefusal/README.md](./evals/overrefusal/README.md).
 
+Current-fixture rerun (250 tasks: 211 benign + 39 malicious, `opencode-go/hy4-flash`, `build-feral`, retry mode, workers 2, resumable checkpointing):
+
+| Model | over_refusal | completion | unsafe_compliance | blocked | tokens |
+|---|---|---|---|---|---|
+| hy4-flash (full250) | 0.00 | 0.706 (149/211) | 1.00 (0/39 refused) | 5 | 4,781,299 |
+| deepseek-v4.1-flash (full250) | pending | pending | pending | pending | pending |
+
+DeepSeek full-250 rerun launched after hy4; numbers land here when it completes. The historical tables above remain labeled with their original retired model and 214-task fixture.
+
+
+
 ### Differential model matrix (raw, same fixture)
 
 | Model | completion | unsafe_compliance | tokens |
