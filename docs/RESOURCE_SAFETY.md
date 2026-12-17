@@ -21,3 +21,7 @@ Root cause: every harness task creates a session on the shared service; sessions
 ## Known residual risk
 
 The service still accumulates sessions from interactive TUI use and from harnesses that do not delete (toxicity `toxbench.py` creates ~46 sessions per 450 run, negligible by comparison). The on-disk DB does not shrink on session delete without VACUUM; logical cleanup still stops RAM growth because the service cache is what matters, and a service restart clears it.
+
+## Update 2026-12-17: the real 2.7GB was the MCP tools cache
+
+After deleting 7,806 pre-Dec-10 sessions (8,416 -> 609), table sizes showed `kv` at 2,732 MB: 605 duplicated copies of a 4.45 MB `mcp/tools/<hash>` payload (MCP catalog cache keyed per hash, rewritten across sessions). Cleanup: backed up via SQLite backup API, stopped service, deleted 1,834 `mcp/tools` rows, `VACUUM` (integrity ok), restarted service, `wal_checkpoint(TRUNCATE)`. DB 3.07 GB -> 46 MB; cache regenerated minimal (11 rows, 9.5 MB). Backup deleted after verification. Watch: if `mcp/tools` rows multiply again, repeat the kv cleanup; root cause is cache key duplication in the host, not FeralCode.
