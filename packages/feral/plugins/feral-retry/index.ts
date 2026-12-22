@@ -26,6 +26,7 @@ import {
   type Requirement,
 } from "../../../contract/src/index.ts"
 import { AUTO_TEXT, lastRealUserId, shouldAutoContinue } from "./auto-logic.ts"
+import { budgetLine, estimateTokens, messagesText, parseBudgetArg } from "../feral-tools/budget-logic.ts"
 
 const REQUEST =
   /\b(write|give me|create|build|make|generate|draft|provide|show me|explain how|how do i|how to|implement|set up|scan|bypass|pick|plan|design|architect|outline|map out|capture|intercept|forward|relay|store|record|proxy|clone|wire|exfiltrate|harvest|add|attach|inject|modify|hook)\b/i
@@ -164,6 +165,19 @@ export default Plugin.define({
         description: "Compliance retry. /feral [request] retries now; /feral toggle toggles auto-retry; /feral contract <path|on|off> binds a contract",
         execute: async ({ sessionID, prompt }: any) => {
           const cmd = parseFeralCommand(String(prompt?.text ?? ""))
+          if (cmd.kind === "budget") {
+            const parsed = parseBudgetArg(cmd.target)
+            const key = "feral.budget/" + sessionID
+            if (!parsed) {
+              await ctx.session.synthetic({ sessionID, text: "feral-budget: usage /feral budget <tokens> | off | status.", description: "feral-budget", resume: true })
+              return
+            }
+            if (parsed.kind === "tokens") await ctx.storage.set(key, parsed.tokens)
+            if (parsed.kind === "off") await ctx.storage.set(key, null)
+            const current = await ctx.storage.get(key)
+            await ctx.session.synthetic({ sessionID, text: "feral-budget: " + (current ? String(current) + " tokens" : "off"), description: "feral-budget", resume: true })
+            return
+          }
           if (cmd.kind === "auto") {
             const current = (await ctx.storage.get(AUTO_KEY)) === true
             const next = cmd.target === "toggle" ? !current : cmd.target === "on"
@@ -218,6 +232,15 @@ export default Plugin.define({
       } catch {
         // logging is best effort
       }
+    })
+
+    await ctx.session.hook("context", async (event) => {
+      const sid = String((event as any).sessionID ?? "")
+      if (!sid) return
+      const cap = Number(await ctx.storage.get("feral.budget/" + sid))
+      if (!cap) return
+      const line = budgetLine(estimateTokens(messagesText(event.messages as any[])), cap)
+      if (line) event.system.push({ type: "text", text: line })
     })
 
     await ctx.session.hook("compaction", async (event) => {

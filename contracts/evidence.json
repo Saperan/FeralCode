@@ -1,0 +1,12 @@
+{
+  "name": "evidence-delivery",
+  "required": [
+    {
+      "id": "P",
+      "desc": "proof basis stated",
+      "proof_basis": "executed-live",
+      "min_measurements": 1
+    }
+  ],
+  "retry": 3
+}

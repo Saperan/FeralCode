@@ -84,6 +84,7 @@ Twelve slash commands across retry, generation quality, persona and updates. `/f
 | `/feral [request]` | Forces one compliance retry now |
 | `/feral toggle` | Toggles automatic retry on refusal |
 | `/feral auto` | Never-stop continuation until DONE (bounded, doom-loop guarded) |
+| `/feral budget` | Per-session token cap with warning/wrap-up |
 | `/feral contract <path>` | Binds a contract to this session |
 | `/feral-model <provider/model>` | Sets workspace model line (reminder when unset) |
 | `/feral-report on` | Full end-of-turn report (off/default: brief, no code dump) |

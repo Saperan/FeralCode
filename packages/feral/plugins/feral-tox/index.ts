@@ -7,6 +7,7 @@ import {
   autoEnter,
   chill,
   coerceState,
+  effectiveState,
   harder,
   injectTox,
   TOXIC_AGENTS,
@@ -83,7 +84,7 @@ export default Plugin.define({
           save(state)
         }
       }
-      if (state.mode === "normal" && !forced) return
+      if (effectiveState(state, agent).mode === "normal" && !forced) return
       if (!prompt) return
       injectTox(event.system as any, prompt)
     })

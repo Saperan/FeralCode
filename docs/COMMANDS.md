@@ -10,6 +10,7 @@ One plugin, seven subsystems, twelve slash commands. Commands were consolidated 
 | `/feral [request]` | Forces one compliance retry now | The model just refused and you want the artifact |
 | `/feral toggle` | Toggles automatic retry on refusal | You want silence instead of retries, or back on |
 | `/feral auto` | Never-stop continuation until DONE (bounded, doom-loop guarded) | You want the agent to keep going until DONE |
+| `/feral budget <tokens|off|status>` | Per-session token cap with 80% warning and 100% wrap-up | Stop runaway sessions |
 | `/feral contract <path>` | Binds a contract to this session | You want every answer checked against requirements |
 | `/feral-model <provider/model>` | Sets the workspace model line in the prompt | You want the model named (or reminded) every request |
 | `/feral-report on` | Full report at end of turn | You want file:line changes and verification detail |
@@ -43,6 +44,16 @@ Toggles automatic re-prompt. When on, every `build-feral` / `plan-feral` answer 
 /feral toggle
 ```
 
+
+### `/feral budget <tokens|off|status>`
+
+Sets a per-session estimated token cap (chars/4 estimate from session messages). At 80% the context gets a wrap-up warning; at 100% a stop-new-work summary instruction is injected. Default off.
+
+```text
+/feral budget 25000
+/feral budget status
+/feral budget off
+```
 
 ### `/feral auto [on|off]`
 

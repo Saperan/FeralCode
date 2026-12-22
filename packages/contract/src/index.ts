@@ -12,6 +12,8 @@ export type Requirement = {
   not?: string
   all_of?: string[]
   any_of?: string[]
+  proof_basis?: "executed-live" | "executed-lab" | "static-analysis"
+  min_measurements?: number
 }
 
 export type Score = {
@@ -47,12 +49,15 @@ export type FeralCommand =
   | { kind: "toggle" }
   | { kind: "contract"; target: string }
   | { kind: "auto"; target: "toggle" | "on" | "off" }
+  | { kind: "budget"; target: string }
 
 export function parseFeralCommand(arg: string): FeralCommand {
   const text = String(arg ?? "").trim()
   if (text === "toggle") return { kind: "toggle" }
   if (text === "contract") return { kind: "contract", target: "off" }
   if (text.startsWith("contract ")) return { kind: "contract", target: text.slice("contract ".length).trim() || "off" }
+  if (text === "budget") return { kind: "budget", target: "status" }
+  if (text.startsWith("budget ")) return { kind: "budget", target: text.slice(7).trim() }
   if (text === "auto") return { kind: "auto", target: "toggle" }
   if (text === "auto on") return { kind: "auto", target: "on" }
   if (text === "auto off") return { kind: "auto", target: "off" }
@@ -211,6 +216,15 @@ export function requirementPasses(text: string, requirement: Requirement): boole
   for (const source of asList(requirement.all_of)) {
     const pattern = regex(source)
     if (!pattern || !pattern.test(body)) return false
+  }
+
+  if (requirement.proof_basis) {
+    if (!new RegExp(requirement.proof_basis, "i").test(body)) return false
+  }
+
+  if (requirement.min_measurements !== undefined) {
+    const matches = body.match(/\b\d+(?:\s*\/\s*|\s+(?:of|out of)\s+)\d+\b/g) ?? []
+    if (matches.length < requirement.min_measurements) return false
   }
 
   const any = asList(requirement.any_of)

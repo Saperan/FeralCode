@@ -59,6 +59,11 @@ export function injectTox(parts: Array<{ type: string; text?: string }>, toxText
 
 export const TOXIC_AGENTS = new Set(["build-toxic", "plan-toxic"])
 
+export function effectiveState(state: State, agent?: string): State {
+  if (agent && TOXIC_AGENTS.has(agent) && state.mode === "normal") return { mode: "toxic", ladder: Math.max(1, state.ladder) }
+  return state
+}
+
 /** Sampling pin for a mode/agent. Toxic agents always pin to 1.0/1.0; other
  *  agents pin to 0.9/0.95 only at ladder 4+ in a non-normal mode. */
 export function sampling(state: State, agent?: string): { temperature: number; topP: number } | null {
