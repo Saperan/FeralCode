@@ -121,6 +121,8 @@ export default Plugin.define({
     const executeScores = options?.execute === true
     const envelopeOn = options?.envelope !== false
     const loopCap = loopLimit()
+    const loopState = new Map<string, any>()
+    const loopTrips = new Set<string>()
     const toolApi = (ctx as any).tool
     if (toolApi && typeof toolApi.hook === "function") {
       await toolApi.hook("execute.after", async (event: any) => {
@@ -144,18 +146,17 @@ export default Plugin.define({
           raw = String(event.error?.message ?? event.error ?? "")
         }
         if (!sid) return
-        const key = "feral.loop/" + sid
-        const prev = (await ctx.storage.get(key)) as any
+        const prev = loopState.get(sid) ?? null
         const sig = callSignature(tool, input)
-        const res = record(prev ?? null, sig, responseHash(raw), classifyCall(tool, input), loopCap)
+        const res = record(prev, sig, responseHash(raw), classifyCall(tool, input), loopCap)
         if (!res.trip) {
-          await ctx.storage.set(key, res.state)
+          loopState.set(sid, res.state)
           return
         }
-        await ctx.storage.set(key, null)
-        const tripKey = "feral.loop.trip/" + sid + "/" + sig
-        if (await ctx.storage.get(tripKey)) return
-        await ctx.storage.set(tripKey, true)
+        loopState.delete(sid)
+        const tripKey = sid + "/" + sig
+        if (loopTrips.has(tripKey)) return
+        loopTrips.add(tripKey)
         await ctx.session.prompt({ sessionID: sid, text: "Loop guard: the same " + tool + " call returned the same " + (ok ? "result" : "error") + " " + loopCap + " times. Stop repeating it, summarize what you tried, and state what you need from the operator.", delivery: "queue" })
       })
     }
